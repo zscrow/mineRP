@@ -1,0 +1,241 @@
+#
+# Painel de administração - Servidor Minecraft RP
+# Comandos: /admin, /mute, /unmute, /vanish
+# Permissão: admin.panel (por padrão, só quem é OP; dá para conceder via LuckPerms)
+#
+
+options:
+    prefix: &8[&cAdmin&8] &7
+    perm: admin.panel
+
+# ---------------------------------------------------------------- helpers
+
+function adminFill(inv: inventory, size: number):
+    loop {_size} times:
+        set slot (loop-number - 1) of {_inv} to black stained glass pane named "&r"
+
+function adminLog(who: player, msg: text):
+    log "%{_who}%: %{_msg}%" to file "admin.log"
+
+# ---------------------------------------------------------------- menus
+
+function adminMenuMain(p: player):
+    set {_m} to a new chest inventory with 3 rows named "&8Painel de Administração"
+    adminFill({_m}, 27)
+    set slot 10 of {_m} to {_p}'s skull named "&aJogadores online" with lore "&7Gerenciar um jogador" and "&7(kick, ban, mute, tp...)"
+    set slot 11 of {_m} to grass block named "&eGamemode" with lore "&7Alterna Criativo / Sobrevivência"
+    set slot 12 of {_m} to ender eye named "&dInvisibilidade" with lore "&7Liga/desliga a sua invisibilidade"
+    set slot 13 of {_m} to feather named "&bVoar" with lore "&7Liga/desliga o seu voo"
+    set slot 14 of {_m} to golden apple named "&6Curar-me" with lore "&7Vida e fome cheias"
+    set slot 15 of {_m} to sunflower named "&eClima limpo" with lore "&7Para o tempo ficar bom"
+    set slot 16 of {_m} to clock named "&eDia" with lore "&7Muda o horário para o dia"
+    set slot 22 of {_m} to barrier named "&cFechar"
+    set {-adminmenu::%uuid of {_p}%} to "main"
+    add 1 to {-adminver::%uuid of {_p}%}
+    open {_m} to {_p}
+
+function adminMenuPlayers(p: player):
+    set {_m} to a new chest inventory with 6 rows named "&8Jogadores online"
+    adminFill({_m}, 54)
+    delete {-adminlist::%uuid of {_p}%::*}
+    set {_i} to 0
+    loop all players:
+        if {_i} < 45:
+            set slot {_i} of {_m} to loop-player's skull named "&e%loop-player%" with lore "&7Clique para gerenciar"
+            set {-adminlist::%uuid of {_p}%::%{_i}%} to loop-player
+            add 1 to {_i}
+    set slot 49 of {_m} to arrow named "&7Voltar"
+    set {-adminmenu::%uuid of {_p}%} to "players"
+    add 1 to {-adminver::%uuid of {_p}%}
+    open {_m} to {_p}
+
+function adminMenuTarget(p: player, t: player):
+    set {_m} to a new chest inventory with 3 rows named "&8Gerenciar jogador"
+    adminFill({_m}, 27)
+    set slot 4 of {_m} to {_t}'s skull named "&e%{_t}%"
+    set slot 10 of {_m} to iron boots named "&6Expulsar (kick)"
+    set slot 11 of {_m} to tnt named "&cBanir"
+    if {mute::%uuid of {_t}%} is set:
+        set slot 12 of {_m} to writable book named "&aDesmutar" with lore "&7Está mutado"
+    else:
+        set slot 12 of {_m} to writable book named "&cMutar" with lore "&7Não consegue falar no chat"
+    set slot 13 of {_m} to ender pearl named "&bIr até o jogador"
+    set slot 14 of {_m} to ender chest named "&bTrazer o jogador até mim"
+    set slot 15 of {_m} to golden apple named "&6Curar"
+    set slot 16 of {_m} to grass block named "&eAlternar gamemode"
+    set slot 19 of {_m} to chest named "&dVer inventário"
+    set slot 22 of {_m} to arrow named "&7Voltar"
+    set {-adminmenu::%uuid of {_p}%} to "target"
+    add 1 to {-adminver::%uuid of {_p}%}
+    set {-admintarget::%uuid of {_p}%} to {_t}
+    open {_m} to {_p}
+
+# ---------------------------------------------------------------- comandos
+
+command /admin:
+    description: Abre o painel de administração
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    executable by: players
+    trigger:
+        adminMenuMain(player)
+
+command /mute <player> [<text>]:
+    description: Muta um jogador
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        set {mute::%uuid of arg-1%} to true
+        send "{@prefix}&c%arg-1% &7foi mutado." to sender
+        send "{@prefix}&cVocê foi mutado." to arg-1
+        adminLog(sender, "mute %arg-1%")
+
+command /unmute <player>:
+    description: Desmuta um jogador
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        delete {mute::%uuid of arg-1%}
+        send "{@prefix}&a%arg-1% &7foi desmutado." to sender
+        send "{@prefix}&aVocê pode falar de novo." to arg-1
+        adminLog(sender, "unmute %arg-1%")
+
+command /vanish:
+    description: Liga/desliga a invisibilidade
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    executable by: players
+    trigger:
+        if {-vanish::%uuid of player%} is set:
+            delete {-vanish::%uuid of player%}
+            remove invisibility from player
+            send "{@prefix}Invisibilidade &cdesligada&7."
+        else:
+            set {-vanish::%uuid of player%} to true
+            apply invisibility to player for 1000000 seconds
+            send "{@prefix}Invisibilidade &aligada&7."
+
+# ---------------------------------------------------------------- chat mutado
+
+on chat:
+    if {mute::%uuid of player%} is set:
+        cancel event
+        send "{@prefix}&cVocê está mutado." to player
+
+on quit:
+    delete {-adminmenu::%uuid of player%}
+    delete {-admintarget::%uuid of player%}
+    delete {-adminlist::%uuid of player%::*}
+    delete {-adminver::%uuid of player%}
+
+on inventory close:
+    # ao trocar de menu o Minecraft fecha o anterior; só limpa se nenhum menu novo abriu
+    set {_v} to {-adminver::%uuid of player%}
+    wait 2 ticks
+    if {-adminver::%uuid of player%} is {_v}:
+        delete {-adminmenu::%uuid of player%}
+
+# ---------------------------------------------------------------- cliques
+
+on inventory click:
+    set {_menu} to {-adminmenu::%uuid of player%}
+    {_menu} is set
+    cancel event
+    if player does not have permission "{@perm}":
+        close player's inventory
+        stop
+    if event-inventory is player's inventory:
+        stop
+    set {_s} to index of event-slot
+
+    if {_menu} is "main":
+        if {_s} is 10:
+            adminMenuPlayers(player)
+        else if {_s} is 11:
+            if gamemode of player is creative:
+                set gamemode of player to survival
+            else:
+                set gamemode of player to creative
+            send "{@prefix}Gamemode: &e%gamemode of player%"
+        else if {_s} is 12:
+            execute player command "vanish"
+        else if {_s} is 13:
+            if player can fly:
+                set flight mode of player to false
+                send "{@prefix}Voo &cdesligado&7."
+            else:
+                set flight mode of player to true
+                send "{@prefix}Voo &aligado&7."
+        else if {_s} is 14:
+            heal player
+            set food level of player to 20
+            send "{@prefix}Você foi curado."
+        else if {_s} is 15:
+            set weather in player's world to clear
+            send "{@prefix}Clima limpo."
+        else if {_s} is 16:
+            set time in player's world to 1000
+            send "{@prefix}Agora é dia."
+        else if {_s} is 22:
+            close player's inventory
+
+    else if {_menu} is "players":
+        if {_s} is 49:
+            adminMenuMain(player)
+        else if {_s} < 45:
+            set {_t} to {-adminlist::%uuid of player%::%{_s}%}
+            if {_t} is online:
+                adminMenuTarget(player, {_t})
+            else if {_t} is set:
+                send "{@prefix}&cEsse jogador saiu."
+                adminMenuPlayers(player)
+
+    else if {_menu} is "target":
+        set {_t} to {-admintarget::%uuid of player%}
+        if {_s} is 22:
+            adminMenuPlayers(player)
+            stop
+        if {_t} is not online:
+            send "{@prefix}&cEsse jogador saiu."
+            adminMenuPlayers(player)
+            stop
+        if {_s} is 10:
+            kick {_t} due to "Expulso por um administrador"
+            adminLog(player, "kick %{_t}%")
+            send "{@prefix}&e%{_t}% &7foi expulso."
+            adminMenuPlayers(player)
+        else if {_s} is 11:
+            ban {_t} due to "Banido por um administrador"
+            adminLog(player, "ban %{_t}%")
+            send "{@prefix}&c%{_t}% &7foi banido."
+            adminMenuPlayers(player)
+        else if {_s} is 12:
+            if {mute::%uuid of {_t}%} is set:
+                delete {mute::%uuid of {_t}%}
+                send "{@prefix}&a%{_t}% &7foi desmutado."
+                adminLog(player, "unmute %{_t}%")
+            else:
+                set {mute::%uuid of {_t}%} to true
+                send "{@prefix}&c%{_t}% &7foi mutado."
+                adminLog(player, "mute %{_t}%")
+            adminMenuTarget(player, {_t})
+        else if {_s} is 13:
+            teleport player to {_t}
+            close player's inventory
+        else if {_s} is 14:
+            teleport {_t} to player
+            send "{@prefix}&e%{_t}% &7foi trazido até você."
+            close player's inventory
+        else if {_s} is 15:
+            heal {_t}
+            set food level of {_t} to 20
+            send "{@prefix}&e%{_t}% &7foi curado."
+        else if {_s} is 16:
+            if gamemode of {_t} is creative:
+                set gamemode of {_t} to survival
+            else:
+                set gamemode of {_t} to creative
+            send "{@prefix}Gamemode de &e%{_t}%&7: &e%gamemode of {_t}%"
+        else if {_s} is 19:
+            open {_t}'s inventory to player
+            delete {-adminmenu::%uuid of player%}

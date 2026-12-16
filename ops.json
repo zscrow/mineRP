@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "uuid": "4b4b6d3a-8c9e-4af3-bd5c-7a2730b70565",
+    "name": "Scrowlly",
+    "level": 4,
+    "bypassesPlayerLimit": false
+  }
+]

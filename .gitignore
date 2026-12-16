@@ -6,3 +6,4 @@ logs/
 crash-reports/
 *.log
 *.log.gz
+session.lock
