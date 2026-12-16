@@ -237,13 +237,13 @@ on break:
     lobbyNoLobby(location of event-block) is true
     player does not have permission "{@perm}"
     cancel event
-    send "{@prefix}&cVocê não pode quebrar blocos no lobby."
+    send "{@prefix}&cVocê não pode quebrar blocos no lobby." to player
 
 on place:
     lobbyNoLobby(location of event-block) is true
     player does not have permission "{@perm}"
     cancel event
-    send "{@prefix}&cVocê não pode colocar blocos no lobby."
+    send "{@prefix}&cVocê não pode colocar blocos no lobby." to player
 
 on damage:
     victim is a player
