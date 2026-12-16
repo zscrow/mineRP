@@ -6,13 +6,32 @@
 # árvores grandes, cachoeira, duas ilhas menores ligadas por pontes, roda
 # d'água e um dirigível steampunk atracado na doca sul.
 #
+# Funciona de dois jeitos:
+#
+#   A) Lobby pronto (schematic colado com WorldEdit) - RECOMENDADO
+#      1. Cole o lobby com WorldEdit (//schem load <nome> e //paste).
+#      2. Fique em pé onde os jogadores devem aparecer, olhando para a frente,
+#         e use /lobbyadmin definir.
+#      3. Ajuste o tamanho da área protegida: /lobbyadmin raio <blocos>
+#         e, se precisar, /lobbyadmin altura <abaixo> <acima>.
+#      4. Coloque placas de pressão DOURADAS onde os jogadores devem sair do
+#         lobby (portais, docas...). Pisar nelas leva o jogador de volta.
+#
+#   B) Lobby gerado por este script (a ilha flutuante simples)
+#      /lobbyadmin construir (veja abaixo).
+#
 # Comandos:
 #   /lobby                     vai para o lobby (qualquer jogador)
+#   /lobbyadmin definir        marca o lobby pronto: o centro e o spawn ficam onde você está
+#   /lobbyadmin spawn          muda só o ponto onde os jogadores aparecem
+#   /lobbyadmin raio <n>       tamanho da área protegida (blocos em volta do centro)
+#   /lobbyadmin altura <a> <b> área protegida vai <a> blocos abaixo e <b> acima do centro
+#   /lobbyadmin desmarcar      esquece o lobby (não apaga nenhum bloco)
 #   /lobbyadmin testar         confere se o servidor aceita todos os blocos (não constrói nada)
 #   /lobbyadmin construir      verifica se o espaço no céu está livre e constrói o lobby
 #                              acima de onde você está
 #   /lobbyadmin construir forcar   constrói mesmo que já existam blocos no lugar
-#   /lobbyadmin remover        apaga o lobby
+#   /lobbyadmin remover        apaga o lobby gerado pelo script (não funciona em lobby colado)
 #   /lobbyadmin entrada        liga/desliga: quem entra no servidor aparece no lobby
 #   /lobbyadmin info           mostra onde o lobby está
 #
@@ -52,11 +71,11 @@ function lobbyNoLobby(l: location) :: boolean:
     set {_dx} to x-coordinate of {_l} - x-coordinate of {lobby::centro}
     set {_dz} to z-coordinate of {_l} - z-coordinate of {lobby::centro}
     set {_dy} to y-coordinate of {_l} - y-coordinate of {lobby::centro}
-    if sqrt({_dx}^2 + {_dz}^2) > {@raio}:
+    if sqrt({_dx}^2 + {_dz}^2) > ({lobby::raio} ? {@raio}):
         return false
-    if {_dy} < -40:
+    if {_dy} < -1 * ({lobby::abaixo} ? 40):
         return false
-    if {_dy} > 55:
+    if {_dy} > ({lobby::acima} ? 55):
         return false
     return true
 
@@ -179,6 +198,7 @@ function lobbyConstruir(p: player, c: location, modo: text):
     if {_apagar} is true:
         delete {lobby::centro}
         delete {lobby::spawn}
+        delete {lobby::construido}
         send "{@prefix}&aLobby removido &7(%{_n}% blocos)." to {_p}
     else:
         send "{@prefix}&aLobby construído! &7(%{_n}% blocos)" to {_p}
@@ -190,6 +210,10 @@ function lobbyComecar(p: player, c: location):
     set {lobby::spawn} to location(x-coordinate of {_c} + 0.5, y-coordinate of {_c} + 1, z-coordinate of {_c} + 0.5, world of {_c}, 180, 0)
     if {lobby::entrada} is not set:
         set {lobby::entrada} to true
+    set {lobby::construido} to true
+    delete {lobby::raio}
+    delete {lobby::abaixo}
+    delete {lobby::acima}
     send "{@prefix}Construindo o lobby... isso leva alguns segundos." to {_p}
     lobbyConstruir({_p}, {_c}, "construir")
 
@@ -223,11 +247,69 @@ command /lobbyadmin [<text>] [<text>]:
             else:
                 send "{@prefix}Verificando se o espaço em Y {@altura} acima de você está livre..."
                 lobbyConstruir(player, {_c}, "verificar")
+        else if arg-1 is "definir":
+            if {lobby::centro} is set:
+                send "{@prefix}&cJá existe um lobby em &e%{lobby::centro}%&c. Use &e/lobbyadmin desmarcar&c (ou &e/lobbyadmin remover&c, se ele foi gerado pelo script) antes."
+                stop
+            set {_l} to location of player
+            set {lobby::centro} to location(floor(x-coordinate of {_l}), floor(y-coordinate of {_l}), floor(z-coordinate of {_l}), world of player)
+            set {lobby::spawn} to {_l}
+            set {lobby::construido} to false
+            if {lobby::entrada} is not set:
+                set {lobby::entrada} to true
+            send "{@prefix}&aLobby marcado! &7Os jogadores vão aparecer aqui, olhando para onde você está olhando."
+            send "{@prefix}Área protegida: &e%{lobby::raio} ? {@raio}%&7 blocos em volta, &e%{lobby::abaixo} ? 40%&7 abaixo e &e%{lobby::acima} ? 55%&7 acima."
+            send "{@prefix}Ajuste com &e/lobbyadmin raio <n>&7 e &e/lobbyadmin altura <abaixo> <acima>&7."
+            send "{@prefix}Coloque &6placas de pressão douradas&7 onde os jogadores devem sair do lobby."
+        else if arg-1 is "spawn":
+            if {lobby::centro} is not set:
+                send "{@prefix}&cMarque o lobby antes com &e/lobbyadmin definir&c."
+                stop
+            if lobbyNoLobby(location of player) is false:
+                send "{@prefix}&cVocê está fora da área do lobby."
+                stop
+            set {lobby::spawn} to location of player
+            send "{@prefix}&aSpawn do lobby atualizado."
+        else if arg-1 is "raio":
+            set {_n} to arg-2 parsed as integer
+            if {_n} is not set:
+                send "{@prefix}&cUse: &e/lobbyadmin raio <número de blocos>"
+                stop
+            if {_n} < 5:
+                send "{@prefix}&cO raio precisa ser pelo menos 5."
+                stop
+            set {lobby::raio} to {_n}
+            send "{@prefix}&aÁrea protegida: &e%{_n}%&a blocos em volta do centro."
+        else if arg-1 is "altura":
+            set {_v::*} to split arg-2 at " "
+            set {_a} to {_v::1} parsed as integer
+            set {_b} to {_v::2} parsed as integer
+            if {_a} is not set:
+                send "{@prefix}&cUse: &e/lobbyadmin altura <blocos abaixo> <blocos acima>"
+                stop
+            if {_b} is not set:
+                send "{@prefix}&cUse: &e/lobbyadmin altura <blocos abaixo> <blocos acima>"
+                stop
+            set {lobby::abaixo} to {_a}
+            set {lobby::acima} to {_b}
+            send "{@prefix}&aÁrea protegida: &e%{_a}%&a blocos abaixo e &e%{_b}%&a acima do centro."
+        else if arg-1 is "desmarcar":
+            if {lobby::centro} is not set:
+                send "{@prefix}&cNão existe lobby marcado."
+                stop
+            delete {lobby::centro}
+            delete {lobby::spawn}
+            delete {lobby::construido}
+            send "{@prefix}&aLobby esquecido. &7Nenhum bloco foi apagado."
         else if arg-1 is "testar":
             lobbyTestar(player)
         else if arg-1 is "remover":
             if {lobby::centro} is not set:
                 send "{@prefix}&cNão existe lobby para remover."
+                stop
+            if {lobby::construido} is not true:
+                send "{@prefix}&cEste lobby foi marcado com /lobbyadmin definir (colado com WorldEdit)."
+                send "{@prefix}&7Para apagar os blocos use o WorldEdit. Para só esquecer o lobby: &e/lobbyadmin desmarcar"
                 stop
             send "{@prefix}Removendo o lobby..."
             lobbyConstruir(player, {lobby::centro}, "remover")
@@ -245,6 +327,13 @@ command /lobbyadmin [<text>] [<text>]:
                 send "{@prefix}O lobby ainda não foi construído."
             send "{@prefix}Ir ao lobby ao entrar: &e%{lobby::entrada} ? false%"
         else:
+            send "{@prefix}&6Lobby pronto (WorldEdit):"
+            send "{@prefix}&e/lobbyadmin definir &7- marca o lobby; o spawn fica onde você está"
+            send "{@prefix}&e/lobbyadmin spawn &7- muda o ponto onde os jogadores aparecem"
+            send "{@prefix}&e/lobbyadmin raio <n> &7- tamanho da área protegida"
+            send "{@prefix}&e/lobbyadmin altura <abaixo> <acima> &7- altura da área protegida"
+            send "{@prefix}&e/lobbyadmin desmarcar &7- esquece o lobby (não apaga blocos)"
+            send "{@prefix}&6Lobby gerado pelo script:"
             send "{@prefix}&e/lobbyadmin testar &7- confere se o servidor aceita todos os blocos"
             send "{@prefix}&e/lobbyadmin construir &7- verifica o espaço e constrói o lobby acima de você (Y {@altura})"
             send "{@prefix}&e/lobbyadmin construir forcar &7- constrói mesmo com blocos no lugar"
@@ -281,7 +370,7 @@ every 10 ticks:
             if difference between {-lobby::visto::%uuid of loop-player%} and now > 6 seconds:
                 delete {-lobby::visto::%uuid of loop-player%}
             else if world of loop-player is world of {lobby::centro}:
-                if y-coordinate of loop-player < y-coordinate of {lobby::centro} - 40:
+                if y-coordinate of loop-player < y-coordinate of {lobby::centro} - ({lobby::abaixo} ? 40):
                     delete {-lobby::visto::%uuid of loop-player%}
                     teleport loop-player to {lobby::spawn}
                     send "{@prefix}&eCuidado! Use as placas douradas para descer." to loop-player
