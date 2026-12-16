@@ -1,38 +1,147 @@
 #
-# Painel de administração - Servidor Minecraft RP
-# Comandos: /admin, /mute, /unmute, /vanish
-# Permissão: admin.panel (por padrão, só quem é OP; dá para conceder via LuckPerms)
+# PAINEL DE ADMINISTRAÇÃO COMPLETO - Servidor Minecraft RP
+#
+# /admin ............ abre o painel (menus de baú)
+# Comandos extras ... /mute /unmute /tempmute /warn /warns /freeze /unfreeze /vanish /god /fly /speed
+#                     /heal /feed /invsee /pinfo /back /warp /setwarp /delwarp /sc /bc /clearchat
+# Permissão ......... admin.panel (por padrão só OP; dá para conceder via LuckPerms)
+# Logs .............. plugins/Skript/logs/admin.log
 #
 
 options:
-    prefix: &8[&cAdmin&8] &7
+    prefix: &8[&cAdmin&8]&7
     perm: admin.panel
 
-# ---------------------------------------------------------------- helpers
+# ======================================================================
+#  CONFIGURAÇÃO INICIAL
+# ======================================================================
+
+on load:
+    if {pvp} is not set:
+        set {pvp} to true
+    if {gr::keepInventory} is not set:
+        set {gr::keepInventory} to false
+    if {gr::mobGriefing} is not set:
+        set {gr::mobGriefing} to true
+    if {gr::doDaylightCycle} is not set:
+        set {gr::doDaylightCycle} to true
+    if {gr::doWeatherCycle} is not set:
+        set {gr::doWeatherCycle} to true
+    if {gr::doMobSpawning} is not set:
+        set {gr::doMobSpawning} to true
+    if {gr::doFireTick} is not set:
+        set {gr::doFireTick} to true
+    wait 10 seconds
+    loop {gr::*}:
+        execute console command "gamerule %loop-index% %loop-value%"
+
+# ======================================================================
+#  FUNÇÕES AUXILIARES
+# ======================================================================
+
+function adminMsg(p: player, m: text):
+    send "{@prefix} %{_m}%" to {_p}
+
+function adminNotify(m: text):
+    loop all players:
+        if loop-player has permission "{@perm}":
+            send "{@prefix} %{_m}%" to loop-player
+
+function adminLog(who: player, m: text):
+    log "%{_who}%: %{_m}%" to file "admin.log"
+
+function adminState(b: boolean) :: text:
+    if {_b} is true:
+        return "&aLIGADO"
+    return "&cDESLIGADO"
+
+function adminBtn(i: itemtype, n: text, l: text = "") :: itemtype:
+    if {_l} is "":
+        return {_i} named {_n}
+    set {_l::*} to split {_l} at "|"
+    return {_i} named {_n} with lore {_l::*}
 
 function adminFill(inv: inventory, size: number):
     loop {_size} times:
         set slot (loop-number - 1) of {_inv} to black stained glass pane named "&r"
 
-function adminLog(who: player, msg: text):
-    log "%{_who}%: %{_msg}%" to file "admin.log"
+function adminOpen(p: player, inv: inventory, id: text):
+    set {-adminmenu::%uuid of {_p}%} to {_id}
+    open {_inv} to {_p}
+    # o open fecha o menu anterior (evento de close); a versão muda DEPOIS para o close não apagar o menu novo
+    add 1 to {-adminver::%uuid of {_p}%}
 
-# ---------------------------------------------------------------- menus
+function adminTp(p: player, loc: location):
+    set {-back::%uuid of {_p}%} to location of {_p}
+    teleport {_p} to {_loc}
+
+function adminPrompt(p: player, kind: text, hint: text):
+    set {-adminprompt::%uuid of {_p}%} to {_kind}
+    close {_p}'s inventory
+    send "{@prefix} &e%{_hint}% &7(digite &ccancelar &7para abortar)" to {_p}
+
+function adminCountMods() :: number:
+    set {_n} to 0
+    loop all players:
+        if loop-player has permission "{@perm}":
+            add 1 to {_n}
+    return {_n}
+
+function adminHeal(t: player):
+    heal {_t}
+    set food level of {_t} to 20
+
+function adminInfo(p: player, t: player):
+    send "&8&m                    &r &c%{_t}% &8&m                    " to {_p}
+    send "&7Vida: &f%health of {_t}% &7Fome: &f%food level of {_t}% &7Nível: &f%level of {_t}%" to {_p}
+    send "&7Gamemode: &f%gamemode of {_t}% &7Mundo: &f%{_t}'s world%" to {_p}
+    send "&7Posição: &f%floor(x-coordinate of {_t})% %floor(y-coordinate of {_t})% %floor(z-coordinate of {_t})%" to {_p}
+    send "&7IP: &f%ip of {_t}%" to {_p}
+    send "&7Mutado: &f%whether {mute::%uuid of {_t}%} is set% &7Congelado: &f%whether {-freeze::%uuid of {_t}%} is set% &7Avisos: &f%size of {warn::%uuid of {_t}%::*}%" to {_p}
+    send "&7Tempo de jogo: &f%{_t}'s time played%" to {_p}
+
+# ======================================================================
+#  MENUS
+# ======================================================================
 
 function adminMenuMain(p: player):
-    set {_m} to a new chest inventory with 3 rows named "&8Painel de Administração"
-    adminFill({_m}, 27)
-    set slot 10 of {_m} to {_p}'s skull named "&aJogadores online" with lore "&7Gerenciar um jogador" and "&7(kick, ban, mute, tp...)"
-    set slot 11 of {_m} to grass block named "&eGamemode" with lore "&7Alterna Criativo / Sobrevivência"
-    set slot 12 of {_m} to ender eye named "&dInvisibilidade" with lore "&7Liga/desliga a sua invisibilidade"
-    set slot 13 of {_m} to feather named "&bVoar" with lore "&7Liga/desliga o seu voo"
-    set slot 14 of {_m} to golden apple named "&6Curar-me" with lore "&7Vida e fome cheias"
-    set slot 15 of {_m} to sunflower named "&eClima limpo" with lore "&7Para o tempo ficar bom"
-    set slot 16 of {_m} to clock named "&eDia" with lore "&7Muda o horário para o dia"
-    set slot 22 of {_m} to barrier named "&cFechar"
-    set {-adminmenu::%uuid of {_p}%} to "main"
-    add 1 to {-adminver::%uuid of {_p}%}
-    open {_m} to {_p}
+    set {_m} to a new chest inventory with 5 rows named "&8Painel de Administração"
+    adminFill({_m}, 45)
+    set slot 4 of {_m} to adminBtn({_p}'s skull, "&c&l%{_p}%", "&7Administradores online: &f%adminCountMods()%|&7Jogadores online: &f%size of all players%")
+    set slot 11 of {_m} to adminBtn(player head, "&aJogadores", "&7Gerenciar qualquer jogador|&7kick, ban, mute, tp, avisos...")
+    set slot 13 of {_m} to adminBtn(nether star, "&bMeus poderes", "&7Gamemode, voo, vanish, god,|&7velocidade, efeitos...")
+    set slot 15 of {_m} to adminBtn(grass block, "&2Mundo", "&7Hora, clima, dificuldade,|&7gamerules, borda, limpar mobs")
+    set slot 20 of {_m} to adminBtn(ender pearl, "&5Teleportes", "&7Spawn, warps, coordenadas|&7e voltar (/back)")
+    set slot 22 of {_m} to adminBtn(command block, "&6Servidor", "&7Avisos, chat, manutenção, PvP,|&7banidos, parar servidor")
+    set slot 24 of {_m} to adminBtn(firework rocket, "&dDiversão", "&7Raios, explosões, mobs,|&7sons e eventos")
+    set slot 31 of {_m} to adminBtn(diamond sword, "&eKits", "&7Itens de administrador")
+    set slot 40 of {_m} to adminBtn(barrier, "&cFechar")
+    adminOpen({_p}, {_m}, "main")
+
+function adminMenuSelf(p: player):
+    set {_u} to uuid of {_p}
+    set {_m} to a new chest inventory with 5 rows named "&8Meus poderes"
+    adminFill({_m}, 45)
+    set slot 10 of {_m} to adminBtn(iron pickaxe, "&aSobrevivência")
+    set slot 11 of {_m} to adminBtn(diamond block, "&bCriativo")
+    set slot 12 of {_m} to adminBtn(ender eye, "&dEspectador")
+    set slot 13 of {_m} to adminBtn(map, "&eAventura")
+    set slot 15 of {_m} to adminBtn(glass, "&fInvisibilidade", "&7Estado: %adminState(whether {-vanish::%{_u}%} is set)%")
+    set slot 16 of {_m} to adminBtn(feather, "&bVoar", "&7Estado: %adminState(whether {_p} can fly)%")
+    set slot 19 of {_m} to adminBtn(totem of undying, "&6God mode", "&7Não toma dano|&7Estado: %adminState(whether {-god::%{_u}%} is set)%")
+    set slot 20 of {_m} to adminBtn(sugar, "&fVelocidade", "&7Clique para alternar o nível|&7Atual: &e%{-speedlvl::%{_u}%} ? 2%")
+    set slot 21 of {_m} to adminBtn(rabbit foot, "&aSuper pulo", "&7Estado: %adminState(whether {-jump::%{_u}%} is set)%")
+    set slot 22 of {_m} to adminBtn(golden carrot, "&6Visão noturna", "&7Estado: %adminState(whether {-nv::%{_u}%} is set)%")
+    set slot 23 of {_m} to adminBtn(glowstone dust, "&eBrilhar", "&7Estado: %adminState(whether {-glow::%{_u}%} is set)%")
+    set slot 24 of {_m} to adminBtn(golden apple, "&6Curar e alimentar")
+    set slot 25 of {_m} to adminBtn(milk bucket, "&fLimpar efeitos")
+    set slot 28 of {_m} to adminBtn(anvil, "&7Reparar item na mão")
+    set slot 29 of {_m} to adminBtn(iron helmet, "&7Item da mão na cabeça")
+    set slot 30 of {_m} to adminBtn(experience bottle, "&a+10 níveis de XP")
+    set slot 31 of {_m} to adminBtn(compass, "&bVoltar (/back)", "&7Volta ao último local")
+    set slot 32 of {_m} to adminBtn(lava bucket, "&cLimpar meu inventário")
+    set slot 40 of {_m} to adminBtn(arrow, "&7Voltar")
+    adminOpen({_p}, {_m}, "self")
 
 function adminMenuPlayers(p: player):
     set {_m} to a new chest inventory with 6 rows named "&8Jogadores online"
@@ -41,36 +150,913 @@ function adminMenuPlayers(p: player):
     set {_i} to 0
     loop all players:
         if {_i} < 45:
-            set slot {_i} of {_m} to loop-player's skull named "&e%loop-player%" with lore "&7Clique para gerenciar"
+            set slot {_i} of {_m} to adminBtn(loop-player's skull, "&e%loop-player%", "&7Clique para gerenciar")
             set {-adminlist::%uuid of {_p}%::%{_i}%} to loop-player
             add 1 to {_i}
-    set slot 49 of {_m} to arrow named "&7Voltar"
-    set {-adminmenu::%uuid of {_p}%} to "players"
-    add 1 to {-adminver::%uuid of {_p}%}
-    open {_m} to {_p}
+    set slot 49 of {_m} to adminBtn(arrow, "&7Voltar")
+    adminOpen({_p}, {_m}, "players")
 
 function adminMenuTarget(p: player, t: player):
-    set {_m} to a new chest inventory with 3 rows named "&8Gerenciar jogador"
-    adminFill({_m}, 27)
-    set slot 4 of {_m} to {_t}'s skull named "&e%{_t}%"
-    set slot 10 of {_m} to iron boots named "&6Expulsar (kick)"
-    set slot 11 of {_m} to tnt named "&cBanir"
-    if {mute::%uuid of {_t}%} is set:
-        set slot 12 of {_m} to writable book named "&aDesmutar" with lore "&7Está mutado"
-    else:
-        set slot 12 of {_m} to writable book named "&cMutar" with lore "&7Não consegue falar no chat"
-    set slot 13 of {_m} to ender pearl named "&bIr até o jogador"
-    set slot 14 of {_m} to ender chest named "&bTrazer o jogador até mim"
-    set slot 15 of {_m} to golden apple named "&6Curar"
-    set slot 16 of {_m} to grass block named "&eAlternar gamemode"
-    set slot 19 of {_m} to chest named "&dVer inventário"
-    set slot 22 of {_m} to arrow named "&7Voltar"
-    set {-adminmenu::%uuid of {_p}%} to "target"
-    add 1 to {-adminver::%uuid of {_p}%}
+    set {_tu} to uuid of {_t}
+    set {_m} to a new chest inventory with 6 rows named "&8Gerenciar jogador"
+    adminFill({_m}, 54)
+    set slot 4 of {_m} to adminBtn({_t}'s skull, "&e&l%{_t}%", "&7Vida: &f%health of {_t}%|&7Gamemode: &f%gamemode of {_t}%|&7Mundo: &f%{_t}'s world%")
+    set slot 10 of {_m} to adminBtn(iron boots, "&6Expulsar", "&7Pede o motivo no chat")
+    set slot 11 of {_m} to adminBtn(tnt, "&cBanir", "&7Pede o motivo no chat")
+    set slot 12 of {_m} to adminBtn(writable book, "&cMutar / desmutar", "&7Mutado: %adminState(whether {mute::%{_tu}%} is set)%")
+    set slot 13 of {_m} to adminBtn(clock, "&cMute temporário", "&7Pede os minutos no chat")
+    set slot 14 of {_m} to adminBtn(paper, "&eAvisar (warn)", "&7Avisos: &f%size of {warn::%{_tu}%::*}%")
+    set slot 15 of {_m} to adminBtn(ice, "&bCongelar / descongelar", "&7Congelado: %adminState(whether {-freeze::%{_tu}%} is set)%")
+    set slot 16 of {_m} to adminBtn(spyglass, "&dInformações", "&7Mostra no seu chat")
+    set slot 19 of {_m} to adminBtn(ender pearl, "&bIr até o jogador")
+    set slot 20 of {_m} to adminBtn(ender chest, "&bTrazer até mim")
+    set slot 21 of {_m} to adminBtn(golden apple, "&6Curar e alimentar")
+    set slot 22 of {_m} to adminBtn(skeleton skull, "&4Matar")
+    set slot 23 of {_m} to adminBtn(grass block, "&eAlternar gamemode")
+    set slot 24 of {_m} to adminBtn(milk bucket, "&fLimpar efeitos")
+    set slot 25 of {_m} to adminBtn(totem of undying, "&6Alternar god mode")
+    set slot 28 of {_m} to adminBtn(chest, "&dVer inventário")
+    set slot 29 of {_m} to adminBtn(ender chest, "&5Ver ender chest")
+    set slot 30 of {_m} to adminBtn(lava bucket, "&4Limpar inventário", "&7Pede confirmação")
+    set slot 31 of {_m} to adminBtn(lightning rod, "&eRaio")
+    set slot 32 of {_m} to adminBtn(firework rocket, "&dLançar para o alto")
+    set slot 33 of {_m} to adminBtn(fire charge, "&cPôr fogo")
+    set slot 34 of {_m} to adminBtn(oak sign, "&aEnviar mensagem privada", "&7Pede o texto no chat")
+    set slot 37 of {_m} to adminBtn(book, "&eVer avisos", "&7Lista no seu chat")
+    set slot 38 of {_m} to adminBtn(barrier, "&cApagar avisos")
+    set slot 39 of {_m} to adminBtn(name tag, "&aEnviar título na tela", "&7Pede o texto no chat")
+    set slot 40 of {_m} to adminBtn(emerald, "&aDar item da minha mão")
+    set slot 41 of {_m} to adminBtn(netherite boots, "&bTeleportar para o spawn")
+    set slot 49 of {_m} to adminBtn(arrow, "&7Voltar")
     set {-admintarget::%uuid of {_p}%} to {_t}
-    open {_m} to {_p}
+    adminOpen({_p}, {_m}, "target")
 
-# ---------------------------------------------------------------- comandos
+function adminMenuWorld(p: player):
+    set {_m} to a new chest inventory with 6 rows named "&8Mundo"
+    adminFill({_m}, 54)
+    set slot 10 of {_m} to adminBtn(orange dye, "&6Amanhecer")
+    set slot 11 of {_m} to adminBtn(sunflower, "&eDia")
+    set slot 12 of {_m} to adminBtn(clock, "&eMeio-dia")
+    set slot 13 of {_m} to adminBtn(red dye, "&cEntardecer")
+    set slot 14 of {_m} to adminBtn(black dye, "&8Noite")
+    set slot 15 of {_m} to adminBtn(ender eye, "&5Meia-noite")
+    set slot 19 of {_m} to adminBtn(sunflower, "&eClima limpo")
+    set slot 20 of {_m} to adminBtn(water bucket, "&9Chuva")
+    set slot 21 of {_m} to adminBtn(lightning rod, "&7Tempestade")
+    set slot 23 of {_m} to adminBtn(totem of undying, "&6Manter inventário ao morrer", "&7Estado: %adminState(whether {gr::keepInventory} is true)%")
+    set slot 24 of {_m} to adminBtn(creeper head, "&2Mobs destroem blocos", "&7Estado: %adminState(whether {gr::mobGriefing} is true)%")
+    set slot 25 of {_m} to adminBtn(clock, "&eCiclo dia/noite", "&7Estado: %adminState(whether {gr::doDaylightCycle} is true)%")
+    set slot 28 of {_m} to adminBtn(lime dye, "&aPacífico")
+    set slot 29 of {_m} to adminBtn(green dye, "&2Fácil")
+    set slot 30 of {_m} to adminBtn(yellow dye, "&eNormal")
+    set slot 31 of {_m} to adminBtn(red dye, "&cDifícil")
+    set slot 32 of {_m} to adminBtn(zombie head, "&2Spawn de mobs", "&7Estado: %adminState(whether {gr::doMobSpawning} is true)%")
+    set slot 33 of {_m} to adminBtn(water bucket, "&9Ciclo do clima", "&7Estado: %adminState(whether {gr::doWeatherCycle} is true)%")
+    set slot 34 of {_m} to adminBtn(fire charge, "&cPropagação de fogo", "&7Estado: %adminState(whether {gr::doFireTick} is true)%")
+    set slot 37 of {_m} to adminBtn(white concrete, "&fBorda: 500")
+    set slot 38 of {_m} to adminBtn(white concrete, "&fBorda: 1000")
+    set slot 39 of {_m} to adminBtn(white concrete, "&fBorda: 2500")
+    set slot 40 of {_m} to adminBtn(white concrete, "&fBorda: 5000")
+    set slot 41 of {_m} to adminBtn(white concrete, "&fBorda: 10000")
+    set slot 43 of {_m} to adminBtn(red bed, "&cDefinir spawn do mundo aqui")
+    set slot 46 of {_m} to adminBtn(hopper, "&6Limpar itens no chão")
+    set slot 47 of {_m} to adminBtn(zombie head, "&cMatar mobs hostis", "&7Pede confirmação")
+    set slot 48 of {_m} to adminBtn(clock, "&eInformações do mundo")
+    set slot 49 of {_m} to adminBtn(arrow, "&7Voltar")
+    adminOpen({_p}, {_m}, "world")
+
+function adminMenuServer(p: player):
+    set {_m} to a new chest inventory with 5 rows named "&8Servidor"
+    adminFill({_m}, 45)
+    set slot 10 of {_m} to adminBtn(bell, "&eAnúncio no chat", "&7Pede o texto no chat")
+    set slot 11 of {_m} to adminBtn(name tag, "&eTítulo para todos", "&7Pede o texto no chat")
+    set slot 12 of {_m} to adminBtn(writable book, "&cTrancar chat", "&7Só admins falam|&7Estado: %adminState(whether {chatlock} is true)%")
+    set slot 13 of {_m} to adminBtn(iron door, "&6Modo manutenção", "&7Só admins entram|&7Estado: %adminState(whether {maintenance} is true)%")
+    set slot 14 of {_m} to adminBtn(diamond sword, "&cPvP", "&7Estado: %adminState(whether {pvp} is true)%")
+    set slot 15 of {_m} to adminBtn(book, "&aSalvar mundo", "&7Executa save-all")
+    set slot 16 of {_m} to adminBtn(paper, "&fLimpar chat")
+    set slot 19 of {_m} to adminBtn(golden apple, "&6Curar todos")
+    set slot 20 of {_m} to adminBtn(cooked beef, "&6Alimentar todos")
+    set slot 21 of {_m} to adminBtn(ender pearl, "&bTrazer todos até mim", "&7Pede confirmação")
+    set slot 22 of {_m} to adminBtn(iron boots, "&cExpulsar todos", "&7Menos admins|&7Pede confirmação")
+    set slot 23 of {_m} to adminBtn(barrier, "&4Banidos", "&7Lista para desbanir")
+    set slot 24 of {_m} to adminBtn(tnt, "&4Parar servidor", "&7Aviso de 30s|&7Pede confirmação")
+    set slot 25 of {_m} to adminBtn(redstone torch, "&eCancelar parada", "&7Se uma parada estiver agendada")
+    set slot 28 of {_m} to adminBtn(spyglass, "&dQuem está online", "&7Lista no seu chat")
+    set slot 40 of {_m} to adminBtn(arrow, "&7Voltar")
+    adminOpen({_p}, {_m}, "server")
+
+function adminMenuTp(p: player):
+    set {_m} to a new chest inventory with 6 rows named "&8Teleportes e warps"
+    adminFill({_m}, 54)
+    set slot 10 of {_m} to adminBtn(grass block, "&aSpawn do mundo")
+    set slot 11 of {_m} to adminBtn(compass, "&bVoltar (/back)")
+    set slot 12 of {_m} to adminBtn(map, "&eIr para coordenadas", "&7Digite: x y z no chat")
+    set slot 13 of {_m} to adminBtn(lime dye, "&aCriar warp aqui", "&7Digite o nome no chat")
+    set slot 14 of {_m} to adminBtn(netherrack, "&cNether (spawn)")
+    set slot 15 of {_m} to adminBtn(end stone, "&dEnd (spawn)")
+    delete {-adminlist::%uuid of {_p}%::*}
+    set {_i} to 18
+    loop {warp::*}:
+        if {_i} < 45:
+            set slot {_i} of {_m} to adminBtn(white dye, "&e%loop-index%", "&7Clique para ir|&7Apague com /delwarp %loop-index%")
+            set {-adminlist::%uuid of {_p}%::%{_i}%} to loop-index
+            add 1 to {_i}
+    set slot 49 of {_m} to adminBtn(arrow, "&7Voltar")
+    adminOpen({_p}, {_m}, "tp")
+
+function adminMenuFun(p: player):
+    set {_m} to a new chest inventory with 5 rows named "&8Diversão"
+    adminFill({_m}, 45)
+    set slot 10 of {_m} to adminBtn(lightning rod, "&eRaio onde eu olho")
+    set slot 11 of {_m} to adminBtn(tnt, "&cExplosão onde eu olho", "&7Sem fogo, força 4")
+    set slot 12 of {_m} to adminBtn(tnt, "&cTNT ativado onde eu olho")
+    set slot 13 of {_m} to adminBtn(firework rocket, "&dMe lançar para o alto")
+    set slot 14 of {_m} to adminBtn(elytra, "&bLançar todos para o alto")
+    set slot 15 of {_m} to adminBtn(note block, "&dSom de trovão para todos")
+    set slot 16 of {_m} to adminBtn(dragon head, "&5Rugido do dragão para todos")
+    set slot 19 of {_m} to adminBtn(villager spawn egg, "&aSpawnar aldeão")
+    set slot 20 of {_m} to adminBtn(horse spawn egg, "&aSpawnar cavalo")
+    set slot 21 of {_m} to adminBtn(iron block, "&aSpawnar golem de ferro")
+    set slot 22 of {_m} to adminBtn(wolf spawn egg, "&aSpawnar lobo")
+    set slot 23 of {_m} to adminBtn(cat spawn egg, "&aSpawnar gato")
+    set slot 24 of {_m} to adminBtn(cow spawn egg, "&aSpawnar vaca")
+    set slot 25 of {_m} to adminBtn(zombie head, "&cSpawnar zumbi")
+    set slot 28 of {_m} to adminBtn(golden apple, "&6Presente: maçã dourada para todos")
+    set slot 29 of {_m} to adminBtn(experience bottle, "&aPresente: +5 níveis para todos")
+    set slot 30 of {_m} to adminBtn(emerald, "&aPresente: 16 esmeraldas para todos")
+    set slot 31 of {_m} to adminBtn(totem of undying, "&6Curar e alimentar todos")
+    set slot 40 of {_m} to adminBtn(arrow, "&7Voltar")
+    adminOpen({_p}, {_m}, "fun")
+
+function adminMenuKit(p: player):
+    set {_m} to a new chest inventory with 5 rows named "&8Kits de administrador"
+    adminFill({_m}, 45)
+    set slot 10 of {_m} to adminBtn(diamond sword, "&bEspada divina")
+    set slot 11 of {_m} to adminBtn(diamond pickaxe, "&bPicareta divina")
+    set slot 12 of {_m} to adminBtn(diamond axe, "&bMachado divino")
+    set slot 13 of {_m} to adminBtn(bow, "&bArco divino")
+    set slot 14 of {_m} to adminBtn(diamond chestplate, "&bArmadura completa")
+    set slot 15 of {_m} to adminBtn(elytra, "&bElytra + foguetes")
+    set slot 16 of {_m} to adminBtn(cooked beef, "&6Comida (64)")
+    set slot 19 of {_m} to adminBtn(torch, "&eTochas (64)")
+    set slot 20 of {_m} to adminBtn(ender pearl, "&5Pérolas do End (16)")
+    set slot 21 of {_m} to adminBtn(water bucket, "&9Balde de água")
+    set slot 22 of {_m} to adminBtn(golden apple, "&6Maçãs douradas (16)")
+    set slot 23 of {_m} to adminBtn(stick, "&dVarinha de repulsão", "&7Knockback X")
+    set slot 24 of {_m} to adminBtn(barrier, "&cBloco de barreira (16)")
+    set slot 25 of {_m} to adminBtn(command block, "&6Command block")
+    set slot 28 of {_m} to adminBtn(light, "&eBloco de luz (16)")
+    set slot 29 of {_m} to adminBtn(structure void, "&7Structure void (16)")
+    set slot 40 of {_m} to adminBtn(arrow, "&7Voltar")
+    adminOpen({_p}, {_m}, "kit")
+
+function adminMenuBanned(p: player):
+    set {_m} to a new chest inventory with 6 rows named "&8Banidos (clique para desbanir)"
+    adminFill({_m}, 54)
+    delete {-adminlist::%uuid of {_p}%::*}
+    set {_i} to 0
+    loop all banned players:
+        if {_i} < 45:
+            set slot {_i} of {_m} to adminBtn(player head, "&c%loop-value%", "&7Clique para desbanir")
+            set {-adminlist::%uuid of {_p}%::%{_i}%} to loop-value
+            add 1 to {_i}
+    set slot 49 of {_m} to adminBtn(arrow, "&7Voltar")
+    adminOpen({_p}, {_m}, "banned")
+
+function adminMenuConfirm(p: player, action: text, q: text):
+    set {_m} to a new chest inventory with 3 rows named "&8Confirmar"
+    adminFill({_m}, 27)
+    set slot 4 of {_m} to adminBtn(paper, "&e%{_q}%")
+    set slot 11 of {_m} to adminBtn(lime wool, "&a&lSIM, confirmar")
+    set slot 15 of {_m} to adminBtn(red wool, "&c&lNÃO, cancelar")
+    set {-adminconfirm::%uuid of {_p}%} to {_action}
+    adminOpen({_p}, {_m}, "confirm")
+
+# ======================================================================
+#  AÇÕES DOS MENUS
+# ======================================================================
+
+function adminClickMain(p: player, s: number):
+    if {_s} is 11:
+        adminMenuPlayers({_p})
+    else if {_s} is 13:
+        adminMenuSelf({_p})
+    else if {_s} is 15:
+        adminMenuWorld({_p})
+    else if {_s} is 20:
+        adminMenuTp({_p})
+    else if {_s} is 22:
+        adminMenuServer({_p})
+    else if {_s} is 24:
+        adminMenuFun({_p})
+    else if {_s} is 31:
+        adminMenuKit({_p})
+    else if {_s} is 40:
+        close {_p}'s inventory
+
+function adminClickSelf(p: player, s: number):
+    set {_u} to uuid of {_p}
+    if {_s} is 10:
+        set gamemode of {_p} to survival
+    else if {_s} is 11:
+        set gamemode of {_p} to creative
+    else if {_s} is 12:
+        set gamemode of {_p} to spectator
+    else if {_s} is 13:
+        set gamemode of {_p} to adventure
+    else if {_s} is 15:
+        adminVanish({_p})
+    else if {_s} is 16:
+        adminFly({_p})
+    else if {_s} is 19:
+        adminGod({_p})
+    else if {_s} is 20:
+        adminSpeedCycle({_p})
+    else if {_s} is 21:
+        if {-jump::%{_u}%} is set:
+            delete {-jump::%{_u}%}
+            remove jump boost from {_p}
+        else:
+            set {-jump::%{_u}%} to true
+            apply potion of jump boost of tier 4 to {_p} for 1000000 seconds
+    else if {_s} is 22:
+        if {-nv::%{_u}%} is set:
+            delete {-nv::%{_u}%}
+            remove night vision from {_p}
+        else:
+            set {-nv::%{_u}%} to true
+            apply night vision to {_p} for 1000000 seconds
+    else if {_s} is 23:
+        if {-glow::%{_u}%} is set:
+            delete {-glow::%{_u}%}
+            remove glowing from {_p}
+        else:
+            set {-glow::%{_u}%} to true
+            apply glowing to {_p} for 1000000 seconds
+    else if {_s} is 24:
+        adminHeal({_p})
+        adminMsg({_p}, "Você foi curado.")
+    else if {_s} is 25:
+        adminClearEffects({_p})
+        adminMsg({_p}, "Efeitos removidos.")
+    else if {_s} is 28:
+        repair {_p}'s tool
+        adminMsg({_p}, "Item reparado.")
+    else if {_s} is 29:
+        set helmet of {_p} to {_p}'s tool
+        adminMsg({_p}, "Item colocado na cabeça.")
+    else if {_s} is 30:
+        add 10 to level of {_p}
+    else if {_s} is 31:
+        adminBack({_p})
+    else if {_s} is 32:
+        adminMenuConfirm({_p}, "clearself", "Limpar o SEU inventário?")
+    else if {_s} is 40:
+        adminMenuMain({_p})
+    if {_s} is not 40:
+        if {_s} is not 32:
+            if {_s} is not 31:
+                adminMenuSelf({_p})
+
+function adminClickPlayers(p: player, s: number):
+    if {_s} is 49:
+        adminMenuMain({_p})
+    else if {_s} < 45:
+        set {_t} to {-adminlist::%uuid of {_p}%::%{_s}%}
+        if {_t} is online:
+            adminMenuTarget({_p}, {_t})
+        else if {_t} is set:
+            adminMsg({_p}, "&cEsse jogador saiu.")
+            adminMenuPlayers({_p})
+
+function adminClickTarget(p: player, s: number):
+    set {_t} to {-admintarget::%uuid of {_p}%}
+    if {_s} is 49:
+        adminMenuPlayers({_p})
+        stop
+    if {_t} is not online:
+        adminMsg({_p}, "&cEsse jogador saiu.")
+        adminMenuPlayers({_p})
+        stop
+    set {_tu} to uuid of {_t}
+    if {_s} is 10:
+        adminPrompt({_p}, "kick", "Motivo da expulsão de %{_t}%:")
+    else if {_s} is 11:
+        adminPrompt({_p}, "ban", "Motivo do ban de %{_t}%:")
+    else if {_s} is 12:
+        if {mute::%{_tu}%} is set:
+            adminUnmute({_p}, {_t})
+        else:
+            adminMute({_p}, {_t}, 0)
+        adminMenuTarget({_p}, {_t})
+    else if {_s} is 13:
+        adminPrompt({_p}, "tempmute", "Quantos minutos de mute para %{_t}%?")
+    else if {_s} is 14:
+        adminPrompt({_p}, "warn", "Motivo do aviso para %{_t}%:")
+    else if {_s} is 15:
+        adminFreeze({_p}, {_t})
+        adminMenuTarget({_p}, {_t})
+    else if {_s} is 16:
+        adminInfo({_p}, {_t})
+    else if {_s} is 19:
+        adminTp({_p}, location of {_t})
+        close {_p}'s inventory
+    else if {_s} is 20:
+        adminTp({_t}, location of {_p})
+        adminMsg({_p}, "&e%{_t}% &7foi trazido até você.")
+        close {_p}'s inventory
+    else if {_s} is 21:
+        adminHeal({_t})
+        adminMsg({_p}, "&e%{_t}% &7foi curado.")
+    else if {_s} is 22:
+        kill {_t}
+        adminLog({_p}, "kill %{_t}%")
+    else if {_s} is 23:
+        if gamemode of {_t} is creative:
+            set gamemode of {_t} to survival
+        else:
+            set gamemode of {_t} to creative
+        adminMenuTarget({_p}, {_t})
+    else if {_s} is 24:
+        adminClearEffects({_t})
+        adminMsg({_p}, "Efeitos de &e%{_t}% &7removidos.")
+    else if {_s} is 25:
+        adminGod({_t})
+        adminMenuTarget({_p}, {_t})
+    else if {_s} is 28:
+        open {_t}'s inventory to {_p}
+    else if {_s} is 29:
+        open {_t}'s ender chest to {_p}
+    else if {_s} is 30:
+        adminMenuConfirm({_p}, "cleartarget", "Limpar o inventário de %{_t}%?")
+    else if {_s} is 31:
+        strike lightning at {_t}
+    else if {_s} is 32:
+        push {_t} upwards at speed 2
+    else if {_s} is 33:
+        ignite {_t} for 8 seconds
+    else if {_s} is 34:
+        adminPrompt({_p}, "msg", "Mensagem privada para %{_t}%:")
+    else if {_s} is 37:
+        adminWarns({_p}, {_t})
+    else if {_s} is 38:
+        delete {warn::%{_tu}%::*}
+        adminMsg({_p}, "Avisos de &e%{_t}% &7apagados.")
+        adminLog({_p}, "clearwarns %{_t}%")
+        adminMenuTarget({_p}, {_t})
+    else if {_s} is 39:
+        adminPrompt({_p}, "title", "Texto do título para %{_t}%:")
+    else if {_s} is 40:
+        give {_p}'s tool to {_t}
+        adminMsg({_p}, "Item entregue a &e%{_t}%&7.")
+    else if {_s} is 41:
+        set {_sw} to {_t}'s world
+        adminTp({_t}, spawn of {_sw})
+        adminMsg({_p}, "&e%{_t}% &7foi enviado ao spawn.")
+
+function adminClickWorld(p: player, s: number):
+    set {_w} to {_p}'s world
+    if {_s} is 10:
+        execute console command "time set 0"
+    else if {_s} is 11:
+        execute console command "time set day"
+    else if {_s} is 12:
+        execute console command "time set 6000"
+    else if {_s} is 13:
+        execute console command "time set 12000"
+    else if {_s} is 14:
+        execute console command "time set night"
+    else if {_s} is 15:
+        execute console command "time set 18000"
+    else if {_s} is 19:
+        execute console command "weather clear"
+    else if {_s} is 20:
+        execute console command "weather rain"
+    else if {_s} is 21:
+        execute console command "weather thunder"
+    else if {_s} is 23:
+        adminToggleRule({_p}, "keepInventory")
+    else if {_s} is 24:
+        adminToggleRule({_p}, "mobGriefing")
+    else if {_s} is 25:
+        adminToggleRule({_p}, "doDaylightCycle")
+    else if {_s} is 28:
+        execute console command "difficulty peaceful"
+    else if {_s} is 29:
+        execute console command "difficulty easy"
+    else if {_s} is 30:
+        execute console command "difficulty normal"
+    else if {_s} is 31:
+        execute console command "difficulty hard"
+    else if {_s} is 32:
+        adminToggleRule({_p}, "doMobSpawning")
+    else if {_s} is 33:
+        adminToggleRule({_p}, "doWeatherCycle")
+    else if {_s} is 34:
+        adminToggleRule({_p}, "doFireTick")
+    else if {_s} is 37:
+        execute console command "worldborder set 500"
+    else if {_s} is 38:
+        execute console command "worldborder set 1000"
+    else if {_s} is 39:
+        execute console command "worldborder set 2500"
+    else if {_s} is 40:
+        execute console command "worldborder set 5000"
+    else if {_s} is 41:
+        execute console command "worldborder set 10000"
+    else if {_s} is 43:
+        execute console command "setworldspawn %floor(x-coordinate of {_p})% %floor(y-coordinate of {_p})% %floor(z-coordinate of {_p})%"
+        adminMsg({_p}, "Spawn do mundo definido aqui.")
+    else if {_s} is 46:
+        set {_n} to 0
+        loop all entities in {_w}:
+            if loop-entity is a dropped item:
+                delete loop-entity
+                add 1 to {_n}
+        adminMsg({_p}, "&e%{_n}% &7itens removidos do chão.")
+    else if {_s} is 47:
+        adminMenuConfirm({_p}, "killmobs", "Matar todos os mobs hostis?")
+        stop
+    else if {_s} is 48:
+        adminMsg({_p}, "Mundo &e%{_w}%&7: &f%size of all players in {_w}% jogadores, &f%size of all entities in {_w}% entidades.")
+    else if {_s} is 49:
+        adminMenuMain({_p})
+        stop
+    if {_s} is not 43:
+        if {_s} is not 46:
+            adminMenuWorld({_p})
+
+function adminClickServer(p: player, s: number):
+    if {_s} is 10:
+        adminPrompt({_p}, "broadcast", "Texto do anúncio:")
+    else if {_s} is 11:
+        adminPrompt({_p}, "titleall", "Texto do título para todos:")
+    else if {_s} is 12:
+        if {chatlock} is true:
+            set {chatlock} to false
+            broadcast "{@prefix} Chat &adestrancado&7."
+        else:
+            set {chatlock} to true
+            broadcast "{@prefix} Chat &ctrancado&7 pela administração."
+        adminLog({_p}, "chatlock %{chatlock}%")
+        adminMenuServer({_p})
+    else if {_s} is 13:
+        if {maintenance} is true:
+            set {maintenance} to false
+        else:
+            set {maintenance} to true
+        adminLog({_p}, "maintenance %{maintenance}%")
+        adminMenuServer({_p})
+    else if {_s} is 14:
+        if {pvp} is true:
+            set {pvp} to false
+        else:
+            set {pvp} to true
+        broadcast "{@prefix} PvP %adminState(whether {pvp} is true)%&7."
+        adminMenuServer({_p})
+    else if {_s} is 15:
+        execute console command "save-all"
+        adminMsg({_p}, "Mundo salvo.")
+    else if {_s} is 16:
+        adminClearChat()
+    else if {_s} is 19:
+        loop all players:
+            adminHeal(loop-player)
+        adminMsg({_p}, "Todos foram curados.")
+    else if {_s} is 20:
+        loop all players:
+            set food level of loop-player to 20
+        adminMsg({_p}, "Todos foram alimentados.")
+    else if {_s} is 21:
+        adminMenuConfirm({_p}, "tpall", "Trazer TODOS os jogadores até você?")
+    else if {_s} is 22:
+        adminMenuConfirm({_p}, "kickall", "Expulsar todos que não são admins?")
+    else if {_s} is 23:
+        adminMenuBanned({_p})
+    else if {_s} is 24:
+        adminMenuConfirm({_p}, "stop", "PARAR o servidor em 30 segundos?")
+    else if {_s} is 25:
+        if {-stopping} is set:
+            delete {-stopping}
+            broadcast "{@prefix} &aA parada do servidor foi cancelada."
+        else:
+            adminMsg({_p}, "Nenhuma parada agendada.")
+    else if {_s} is 28:
+        adminMsg({_p}, "Online (%size of all players%): &f%all players%")
+    else if {_s} is 40:
+        adminMenuMain({_p})
+
+function adminClickTp(p: player, s: number):
+    set {_w} to {_p}'s world
+    if {_s} is 10:
+        adminTp({_p}, spawn of {_w})
+        close {_p}'s inventory
+    else if {_s} is 11:
+        adminBack({_p})
+        close {_p}'s inventory
+    else if {_s} is 12:
+        adminPrompt({_p}, "coords", "Digite as coordenadas (x y z):")
+    else if {_s} is 13:
+        adminPrompt({_p}, "setwarp", "Digite o nome do warp:")
+    else if {_s} is 14:
+        execute console command "execute in minecraft:the_nether run tp %{_p}% 0 100 0"
+        close {_p}'s inventory
+    else if {_s} is 15:
+        execute console command "execute in minecraft:the_end run tp %{_p}% 100 70 0"
+        close {_p}'s inventory
+    else if {_s} is 49:
+        adminMenuMain({_p})
+    else if {_s} >= 18:
+        set {_name} to {-adminlist::%uuid of {_p}%::%{_s}%}
+        if {warp::%{_name}%} is set:
+            adminTp({_p}, {warp::%{_name}%})
+            adminMsg({_p}, "Teleportado para o warp &e%{_name}%&7.")
+            close {_p}'s inventory
+
+function adminClickFun(p: player, s: number):
+    set {_loc} to location of target block of {_p}
+    if {_s} is 10:
+        strike lightning at {_loc}
+    else if {_s} is 11:
+        create explosion of force 4 at {_loc}
+    else if {_s} is 12:
+        spawn 1 primed tnt at {_loc}
+    else if {_s} is 13:
+        push {_p} upwards at speed 3
+    else if {_s} is 14:
+        loop all players:
+            push loop-player upwards at speed 3
+    else if {_s} is 15:
+        play sound "entity.lightning_bolt.thunder" with volume 1 to all players
+    else if {_s} is 16:
+        play sound "entity.ender_dragon.growl" with volume 1 to all players
+    else if {_s} is 19:
+        spawn 1 villager at {_p}'s location
+    else if {_s} is 20:
+        spawn 1 horse at {_p}'s location
+    else if {_s} is 21:
+        spawn 1 iron golem at {_p}'s location
+    else if {_s} is 22:
+        spawn 1 wolf at {_p}'s location
+    else if {_s} is 23:
+        spawn 1 cat at {_p}'s location
+    else if {_s} is 24:
+        spawn 1 cow at {_p}'s location
+    else if {_s} is 25:
+        spawn 1 zombie at {_p}'s location
+    else if {_s} is 28:
+        loop all players:
+            give 1 golden apple to loop-player
+        broadcast "{@prefix} &6Presente da administração: uma maçã dourada para todos!"
+    else if {_s} is 29:
+        loop all players:
+            add 5 to level of loop-player
+        broadcast "{@prefix} &aPresente da administração: +5 níveis para todos!"
+    else if {_s} is 30:
+        loop all players:
+            give 16 emerald to loop-player
+        broadcast "{@prefix} &aPresente da administração: 16 esmeraldas para todos!"
+    else if {_s} is 31:
+        loop all players:
+            adminHeal(loop-player)
+        adminMsg({_p}, "Todos foram curados e alimentados.")
+    else if {_s} is 40:
+        adminMenuMain({_p})
+
+function adminKitItem(p: player, i: itemtype, n: text, e1: text = "", e2: text = "", e3: text = ""):
+    set {_x} to {_i} named {_n}
+    if {_e1} is not "":
+        enchant {_x} with {_e1} parsed as enchantment type
+    if {_e2} is not "":
+        enchant {_x} with {_e2} parsed as enchantment type
+    if {_e3} is not "":
+        enchant {_x} with {_e3} parsed as enchantment type
+    give {_x} to {_p}
+
+function adminClickKit(p: player, s: number):
+    if {_s} is 10:
+        adminKitItem({_p}, diamond sword, "&bEspada divina", "sharpness 5", "looting 3", "unbreaking 3")
+    else if {_s} is 11:
+        adminKitItem({_p}, diamond pickaxe, "&bPicareta divina", "efficiency 5", "fortune 3", "unbreaking 3")
+    else if {_s} is 12:
+        adminKitItem({_p}, diamond axe, "&bMachado divino", "efficiency 5", "unbreaking 3")
+    else if {_s} is 13:
+        adminKitItem({_p}, bow, "&bArco divino", "power 5", "infinity 1", "unbreaking 3")
+        give 1 arrow to {_p}
+    else if {_s} is 14:
+        adminKitItem({_p}, diamond helmet, "&bCapacete divino", "protection 4", "unbreaking 3")
+        adminKitItem({_p}, diamond chestplate, "&bPeitoral divino", "protection 4", "unbreaking 3")
+        adminKitItem({_p}, diamond leggings, "&bCalça divina", "protection 4", "unbreaking 3")
+        adminKitItem({_p}, diamond boots, "&bBotas divinas", "protection 4", "unbreaking 3")
+    else if {_s} is 15:
+        adminKitItem({_p}, elytra, "&bElytra divina", "unbreaking 3")
+        give 64 firework rocket to {_p}
+    else if {_s} is 16:
+        give 64 cooked beef to {_p}
+    else if {_s} is 19:
+        give 64 torch to {_p}
+    else if {_s} is 20:
+        give 16 ender pearl to {_p}
+    else if {_s} is 21:
+        give 1 water bucket to {_p}
+    else if {_s} is 22:
+        give 16 golden apple to {_p}
+    else if {_s} is 23:
+        adminKitItem({_p}, stick, "&dVarinha de repulsão", "knockback 10")
+    else if {_s} is 24:
+        give 16 barrier to {_p}
+    else if {_s} is 25:
+        give 1 command block to {_p}
+    else if {_s} is 28:
+        give 16 light to {_p}
+    else if {_s} is 29:
+        give 16 structure void to {_p}
+    else if {_s} is 40:
+        adminMenuMain({_p})
+        stop
+    adminLog({_p}, "kit slot %{_s}%")
+
+function adminClickBanned(p: player, s: number):
+    if {_s} is 49:
+        adminMenuServer({_p})
+    else if {_s} < 45:
+        set {_o} to {-adminlist::%uuid of {_p}%::%{_s}%}
+        if {_o} is set:
+            unban {_o}
+            adminMsg({_p}, "&a%{_o}% &7foi desbanido.")
+            adminLog({_p}, "unban %{_o}%")
+            adminMenuBanned({_p})
+
+function adminClickConfirm(p: player, s: number):
+    set {_a} to {-adminconfirm::%uuid of {_p}%}
+    delete {-adminconfirm::%uuid of {_p}%}
+    if {_s} is 11:
+        adminDoConfirmed({_p}, {_a})
+    else if {_s} is 15:
+        adminMenuMain({_p})
+
+function adminDoConfirmed(p: player, a: text):
+    if {_a} is "clearself":
+        clear {_p}'s inventory
+        adminMsg({_p}, "Seu inventário foi limpo.")
+    else if {_a} is "cleartarget":
+        set {_t} to {-admintarget::%uuid of {_p}%}
+        if {_t} is online:
+            clear {_t}'s inventory
+            adminMsg({_p}, "Inventário de &e%{_t}% &7limpo.")
+            adminLog({_p}, "clearinv %{_t}%")
+    else if {_a} is "killmobs":
+        set {_n} to 0
+        set {_w} to {_p}'s world
+        loop all entities in {_w}:
+            if loop-entity is a zombie or skeleton or creeper or spider or witch or slime or phantom or enderman or drowned or husk or stray or pillager:
+                delete loop-entity
+                add 1 to {_n}
+        adminMsg({_p}, "&e%{_n}% &7mobs hostis removidos.")
+        adminLog({_p}, "killmobs %{_n}%")
+    else if {_a} is "tpall":
+        loop all players:
+            if loop-player is not {_p}:
+                adminTp(loop-player, location of {_p})
+        adminLog({_p}, "tpall")
+    else if {_a} is "kickall":
+        loop all players:
+            if loop-player does not have permission "{@perm}":
+                kick loop-player due to "Todos os jogadores foram expulsos pela administração."
+        adminLog({_p}, "kickall")
+    else if {_a} is "stop":
+        adminStopServer({_p})
+    close {_p}'s inventory
+
+function adminToggleRule(p: player, rule: text):
+    if {gr::%{_rule}%} is true:
+        set {gr::%{_rule}%} to false
+    else:
+        set {gr::%{_rule}%} to true
+    execute console command "gamerule %{_rule}% %{gr::%{_rule}%}%"
+    adminLog({_p}, "gamerule %{_rule}% %{gr::%{_rule}%}%")
+
+# ======================================================================
+#  AÇÕES REUTILIZÁVEIS
+# ======================================================================
+
+function adminVanish(p: player):
+    set {_u} to uuid of {_p}
+    if {-vanish::%{_u}%} is set:
+        delete {-vanish::%{_u}%}
+        remove invisibility from {_p}
+        adminMsg({_p}, "Invisibilidade &cdesligada&7.")
+    else:
+        set {-vanish::%{_u}%} to true
+        apply invisibility to {_p} for 1000000 seconds
+        adminMsg({_p}, "Invisibilidade &aligada&7.")
+
+function adminFly(p: player):
+    if {_p} can fly:
+        set flight mode of {_p} to false
+        adminMsg({_p}, "Voo &cdesligado&7.")
+    else:
+        set flight mode of {_p} to true
+        adminMsg({_p}, "Voo &aligado&7.")
+
+function adminGod(t: player):
+    set {_u} to uuid of {_t}
+    if {-god::%{_u}%} is set:
+        delete {-god::%{_u}%}
+        adminMsg({_t}, "God mode &cdesligado&7.")
+    else:
+        set {-god::%{_u}%} to true
+        adminMsg({_t}, "God mode &aligado&7.")
+
+function adminSpeedCycle(p: player):
+    set {_u} to uuid of {_p}
+    set {_l} to {-speedlvl::%{_u}%} ? 2
+    if {_l} is 2:
+        set {_l} to 4
+    else if {_l} is 4:
+        set {_l} to 6
+    else if {_l} is 6:
+        set {_l} to 10
+    else:
+        set {_l} to 2
+    set {-speedlvl::%{_u}%} to {_l}
+    set {_p}'s walk speed to {_l} / 10
+    set {_p}'s fly speed to {_l} / 20
+    adminMsg({_p}, "Velocidade nível &e%{_l}%&7.")
+
+function adminClearEffects(t: player):
+    set {_u} to uuid of {_t}
+    remove invisibility from {_t}
+    remove night vision from {_t}
+    remove glowing from {_t}
+    remove speed from {_t}
+    remove slowness from {_t}
+    remove jump boost from {_t}
+    remove blindness from {_t}
+    remove nausea from {_t}
+    remove poison from {_t}
+    remove weakness from {_t}
+    remove hunger from {_t}
+    delete {-vanish::%{_u}%}
+    delete {-jump::%{_u}%}
+    delete {-nv::%{_u}%}
+    delete {-glow::%{_u}%}
+    delete {-freeze::%{_u}%}
+    set {_t}'s walk speed to 0.2
+    set {_t}'s fly speed to 0.1
+    delete {-speedlvl::%{_u}%}
+
+function adminBack(p: player):
+    set {_l} to {-back::%uuid of {_p}%}
+    if {_l} is set:
+        set {_cur} to location of {_p}
+        teleport {_p} to {_l}
+        set {-back::%uuid of {_p}%} to {_cur}
+        adminMsg({_p}, "Você voltou ao local anterior.")
+    else:
+        adminMsg({_p}, "&cNão há local salvo.")
+
+function adminMute(by: player, t: player, minutes: number):
+    set {_tu} to uuid of {_t}
+    set {mute::%{_tu}%} to true
+    if {_minutes} > 0:
+        set {muteuntil::%{_tu}%} to unix timestamp of now + ({_minutes} * 60)
+        adminNotify("&c%{_t}% &7foi mutado por &e%{_minutes}% min &7por %{_by}%.")
+    else:
+        delete {muteuntil::%{_tu}%}
+        adminNotify("&c%{_t}% &7foi mutado por %{_by}%.")
+    send "{@prefix} &cVocê foi mutado." to {_t}
+    adminLog({_by}, "mute %{_t}% %{_minutes}%")
+
+function adminUnmute(by: player, t: player):
+    set {_tu} to uuid of {_t}
+    delete {mute::%{_tu}%}
+    delete {muteuntil::%{_tu}%}
+    adminNotify("&a%{_t}% &7foi desmutado por %{_by}%.")
+    send "{@prefix} &aVocê pode falar de novo." to {_t}
+    adminLog({_by}, "unmute %{_t}%")
+
+function adminFreeze(by: player, t: player):
+    set {_tu} to uuid of {_t}
+    if {-freeze::%{_tu}%} is set:
+        delete {-freeze::%{_tu}%}
+        remove slowness from {_t}
+        remove jump boost from {_t}
+        send "{@prefix} &aVocê foi descongelado." to {_t}
+        adminNotify("&a%{_t}% &7foi descongelado por %{_by}%.")
+    else:
+        set {-freeze::%{_tu}%} to true
+        apply potion of slowness of tier 255 to {_t} for 1000000 seconds
+        apply potion of jump boost of tier 128 to {_t} for 1000000 seconds
+        send "{@prefix} &bVocê foi congelado pela administração." to {_t}
+        adminNotify("&b%{_t}% &7foi congelado por %{_by}%.")
+    adminLog({_by}, "freeze %{_t}%")
+
+function adminWarn(by: player, t: player, reason: text):
+    set {_tu} to uuid of {_t}
+    add "%{_reason}% (por %{_by}%)" to {warn::%{_tu}%::*}
+    set {_n} to size of {warn::%{_tu}%::*}
+    send "{@prefix} &eVocê recebeu um aviso: &f%{_reason}% &7(%{_n}% no total)" to {_t}
+    adminNotify("&e%{_t}% &7recebeu um aviso (&f%{_n}%&7): %{_reason}%")
+    if {_n} >= 3:
+        adminNotify("&c%{_t}% já tem %{_n}% avisos! Considere uma punição.")
+    adminLog({_by}, "warn %{_t}% %{_reason}%")
+
+function adminWarns(p: player, t: player):
+    set {_tu} to uuid of {_t}
+    if size of {warn::%{_tu}%::*} is 0:
+        adminMsg({_p}, "&e%{_t}% &7não tem avisos.")
+        stop
+    adminMsg({_p}, "Avisos de &e%{_t}%&7:")
+    loop {warn::%{_tu}%::*}:
+        send "&8 - &f%loop-value%" to {_p}
+
+function adminClearChat():
+    loop 100 times:
+        broadcast " "
+    broadcast "{@prefix} &7O chat foi limpo."
+
+function adminStopServer(p: player):
+    set {-stopping} to true
+    adminLog({_p}, "stop server")
+    broadcast "{@prefix} &c&lO servidor será desligado em 30 segundos!"
+    wait 20 seconds
+    if {-stopping} is not set:
+        stop
+    broadcast "{@prefix} &c&lO servidor será desligado em 10 segundos!"
+    wait 7 seconds
+    if {-stopping} is not set:
+        stop
+    loop 3 times:
+        broadcast "{@prefix} &c&lDesligando em %4 - loop-number%..."
+        wait 1 second
+        if {-stopping} is not set:
+            stop
+    execute console command "save-all"
+    wait 2 seconds
+    execute console command "stop"
+
+# ======================================================================
+#  RESPOSTAS DE CHAT (prompts)
+# ======================================================================
+
+function adminPromptDone(p: player, kind: text, text: text):
+    set {_t} to {-admintarget::%uuid of {_p}%}
+    if {_kind} is "kick":
+        if {_t} is online:
+            adminLog({_p}, "kick %{_t}% %{_text}%")
+            adminNotify("&6%{_t}% &7foi expulso por %{_p}%: &f%{_text}%")
+            kick {_t} due to {_text}
+    else if {_kind} is "ban":
+        if {_t} is online:
+            adminLog({_p}, "ban %{_t}% %{_text}%")
+            adminNotify("&c%{_t}% &7foi banido por %{_p}%: &f%{_text}%")
+            ban {_t} due to {_text}
+    else if {_kind} is "warn":
+        if {_t} is online:
+            adminWarn({_p}, {_t}, {_text})
+    else if {_kind} is "tempmute":
+        set {_n} to {_text} parsed as number
+        if {_n} is set:
+            if {_t} is online:
+                adminMute({_p}, {_t}, {_n})
+        else:
+            adminMsg({_p}, "&cDigite apenas o número de minutos.")
+    else if {_kind} is "msg":
+        if {_t} is online:
+            send "&8[&cAdmin &7→ &fvocê&8] &e%{_text}%" to {_t}
+            adminMsg({_p}, "Mensagem enviada para &e%{_t}%&7.")
+    else if {_kind} is "title":
+        if {_t} is online:
+            send title "&c%{_text}%" with subtitle "&7Administração" to {_t}
+            adminMsg({_p}, "Título enviado para &e%{_t}%&7.")
+    else if {_kind} is "broadcast":
+        broadcast "&8[&c&lANÚNCIO&8] &f%{_text}%"
+        adminLog({_p}, "broadcast %{_text}%")
+    else if {_kind} is "titleall":
+        loop all players:
+            send title "&c%{_text}%" with subtitle "&7Administração" to loop-player
+        adminLog({_p}, "titleall %{_text}%")
+    else if {_kind} is "setwarp":
+        set {warp::%{_text}%} to location of {_p}
+        adminMsg({_p}, "Warp &e%{_text}% &7criado.")
+        adminLog({_p}, "setwarp %{_text}%")
+    else if {_kind} is "coords":
+        set {_c::*} to split {_text} at " "
+        set {_x} to {_c::1} parsed as number
+        set {_y} to {_c::2} parsed as number
+        set {_z} to {_c::3} parsed as number
+        if {_z} is set:
+            set {_w} to {_p}'s world
+            set {_loc} to location({_x}, {_y}, {_z}, {_w})
+            adminTp({_p}, {_loc})
+        else:
+            adminMsg({_p}, "&cUse o formato: x y z")
+
+# ======================================================================
+#  COMANDOS
+# ======================================================================
 
 command /admin:
     description: Abre o painel de administração
@@ -85,20 +1071,51 @@ command /mute <player> [<text>]:
     permission: {@perm}
     permission message: &cVocê não tem permissão.
     trigger:
-        set {mute::%uuid of arg-1%} to true
-        send "{@prefix}&c%arg-1% &7foi mutado." to sender
-        send "{@prefix}&cVocê foi mutado." to arg-1
-        adminLog(sender, "mute %arg-1%")
+        adminMute(player, arg-1, 0)
+
+command /tempmute <player> <number>:
+    description: Muta um jogador por X minutos
+    usage: /tempmute <jogador> <minutos>
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        adminMute(player, arg-1, arg-2)
 
 command /unmute <player>:
     description: Desmuta um jogador
     permission: {@perm}
     permission message: &cVocê não tem permissão.
     trigger:
-        delete {mute::%uuid of arg-1%}
-        send "{@prefix}&a%arg-1% &7foi desmutado." to sender
-        send "{@prefix}&aVocê pode falar de novo." to arg-1
-        adminLog(sender, "unmute %arg-1%")
+        adminUnmute(player, arg-1)
+
+command /warn <player> <text>:
+    description: Avisa um jogador
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        adminWarn(player, arg-1, arg-2)
+
+command /warns <player>:
+    description: Lista os avisos de um jogador
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        adminWarns(player, arg-1)
+
+command /freeze <player>:
+    description: Congela/descongela um jogador
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        adminFreeze(player, arg-1)
+
+command /unfreeze <player>:
+    description: Descongela um jogador
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        if {-freeze::%uuid of arg-1%} is set:
+            adminFreeze(player, arg-1)
 
 command /vanish:
     description: Liga/desliga a invisibilidade
@@ -106,27 +1123,212 @@ command /vanish:
     permission message: &cVocê não tem permissão.
     executable by: players
     trigger:
-        if {-vanish::%uuid of player%} is set:
-            delete {-vanish::%uuid of player%}
-            remove invisibility from player
-            send "{@prefix}Invisibilidade &cdesligada&7."
-        else:
-            set {-vanish::%uuid of player%} to true
-            apply invisibility to player for 1000000 seconds
-            send "{@prefix}Invisibilidade &aligada&7."
+        adminVanish(player)
 
-# ---------------------------------------------------------------- chat mutado
+command /god [<player>]:
+    description: Liga/desliga o god mode
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        if arg-1 is set:
+            adminGod(arg-1)
+        else:
+            adminGod(player)
+
+command /fly:
+    description: Liga/desliga o voo
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    executable by: players
+    trigger:
+        adminFly(player)
+
+command /speed <number>:
+    description: Define a velocidade de 1 a 10
+    usage: /speed <1-10>
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    executable by: players
+    trigger:
+        if arg-1 is between 1 and 10:
+            set player's walk speed to arg-1 / 10
+            set player's fly speed to arg-1 / 20
+            adminMsg(player, "Velocidade &e%arg-1%&7.")
+        else:
+            adminMsg(player, "&cUse um valor de 1 a 10.")
+
+command /heal [<player>]:
+    description: Cura e alimenta
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        if arg-1 is set:
+            adminHeal(arg-1)
+            send "{@prefix} &e%arg-1% &7foi curado." to sender
+        else:
+            adminHeal(player)
+            send "{@prefix} &7Você foi curado." to sender
+
+command /feed [<player>]:
+    description: Enche a fome
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        if arg-1 is set:
+            set food level of arg-1 to 20
+        else:
+            set food level of player to 20
+        send "{@prefix} &7Fome restaurada." to sender
+
+command /invsee <player>:
+    description: Abre o inventário de um jogador
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    executable by: players
+    trigger:
+        open arg-1's inventory to player
+
+command /pinfo <player>:
+    description: Mostra informações de um jogador
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    executable by: players
+    trigger:
+        adminInfo(player, arg-1)
+
+command /back:
+    description: Volta ao local anterior
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    executable by: players
+    trigger:
+        adminBack(player)
+
+command /warp <text>:
+    description: Vai para um warp
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    executable by: players
+    trigger:
+        if {warp::%arg-1%} is set:
+            adminTp(player, {warp::%arg-1%})
+            adminMsg(player, "Warp &e%arg-1%&7.")
+        else:
+            adminMsg(player, "&cWarp não existe. Warps: &f%{warp::*}%")
+
+command /setwarp <text>:
+    description: Cria um warp aqui
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    executable by: players
+    trigger:
+        set {warp::%arg-1%} to location of player
+        adminMsg(player, "Warp &e%arg-1% &7criado.")
+        adminLog(player, "setwarp %arg-1%")
+
+command /delwarp <text>:
+    description: Apaga um warp
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        if {warp::%arg-1%} is set:
+            delete {warp::%arg-1%}
+            send "{@prefix} &7Warp &e%arg-1% &7apagado." to sender
+        else:
+            send "{@prefix} &cWarp não existe." to sender
+
+command /sc <text>:
+    description: Chat privado da administração
+    usage: /sc <mensagem>
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        adminNotifyStaff(sender, arg-1)
+
+function adminNotifyStaff(who: player, m: text):
+    loop all players:
+        if loop-player has permission "{@perm}":
+            send "&8[&bStaff&8] &7%{_who}%: &f%{_m}%" to loop-player
+
+command /bc <text>:
+    description: Anúncio para todos
+    usage: /bc <mensagem>
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        broadcast "&8[&c&lANÚNCIO&8] &f%arg-1%"
+
+command /clearchat:
+    description: Limpa o chat de todos
+    permission: {@perm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        adminClearChat()
+
+# ======================================================================
+#  EVENTOS
+# ======================================================================
 
 on chat:
-    if {mute::%uuid of player%} is set:
+    set {_u} to uuid of player
+    if {-adminprompt::%{_u}%} is set:
         cancel event
-        send "{@prefix}&cVocê está mutado." to player
+        set {_k} to {-adminprompt::%{_u}%}
+        delete {-adminprompt::%{_u}%}
+        set {_msg} to message
+        if {_msg} is "cancelar":
+            adminMsg(player, "Cancelado.")
+            stop
+        wait 1 tick
+        adminPromptDone(player, {_k}, {_msg})
+        stop
+    if {mute::%{_u}%} is set:
+        if {muteuntil::%{_u}%} is set:
+            if unix timestamp of now >= {muteuntil::%{_u}%}:
+                delete {mute::%{_u}%}
+                delete {muteuntil::%{_u}%}
+                send "{@prefix} &aSeu mute expirou." to player
+                stop
+        cancel event
+        send "{@prefix} &cVocê está mutado." to player
+        stop
+    if {chatlock} is true:
+        if player does not have permission "{@perm}":
+            cancel event
+            send "{@prefix} &cO chat está trancado." to player
+
+on damage of player:
+    if {-god::%uuid of victim%} is set:
+        cancel event
+        stop
+    if attacker is a player:
+        if {pvp} is false:
+            cancel event
+            send "{@prefix} &cPvP desativado." to attacker
+
+on death of player:
+    set {-back::%uuid of victim%} to location of victim
+
+on join:
+    set {_u} to uuid of player
+    if {maintenance} is true:
+        if player does not have permission "{@perm}":
+            wait 1 tick
+            kick player due to "Servidor em manutenção. Volte mais tarde!"
+            stop
+    if {-freeze::%{_u}%} is set:
+        delete {-freeze::%{_u}%}
+    if player has permission "{@perm}":
+        send "{@prefix} &7Use &c/admin &7para abrir o painel." to player
 
 on quit:
-    delete {-adminmenu::%uuid of player%}
-    delete {-admintarget::%uuid of player%}
-    delete {-adminlist::%uuid of player%::*}
-    delete {-adminver::%uuid of player%}
+    set {_u} to uuid of player
+    delete {-adminmenu::%{_u}%}
+    delete {-admintarget::%{_u}%}
+    delete {-adminlist::%{_u}%::*}
+    delete {-adminver::%{_u}%}
+    delete {-adminprompt::%{_u}%}
+    delete {-adminconfirm::%{_u}%}
 
 on inventory close:
     # ao trocar de menu o Minecraft fecha o anterior; só limpa se nenhum menu novo abriu
@@ -135,8 +1337,6 @@ on inventory close:
     if {-adminver::%uuid of player%} is {_v}:
         delete {-adminmenu::%uuid of player%}
 
-# ---------------------------------------------------------------- cliques
-
 on inventory click:
     set {_menu} to {-adminmenu::%uuid of player%}
     {_menu} is set
@@ -144,98 +1344,28 @@ on inventory click:
     if player does not have permission "{@perm}":
         close player's inventory
         stop
-    if event-inventory is player's inventory:
+    if clicked inventory is player's inventory:
         stop
     set {_s} to index of event-slot
-
     if {_menu} is "main":
-        if {_s} is 10:
-            adminMenuPlayers(player)
-        else if {_s} is 11:
-            if gamemode of player is creative:
-                set gamemode of player to survival
-            else:
-                set gamemode of player to creative
-            send "{@prefix}Gamemode: &e%gamemode of player%"
-        else if {_s} is 12:
-            execute player command "vanish"
-        else if {_s} is 13:
-            if player can fly:
-                set flight mode of player to false
-                send "{@prefix}Voo &cdesligado&7."
-            else:
-                set flight mode of player to true
-                send "{@prefix}Voo &aligado&7."
-        else if {_s} is 14:
-            heal player
-            set food level of player to 20
-            send "{@prefix}Você foi curado."
-        else if {_s} is 15:
-            set weather in player's world to clear
-            send "{@prefix}Clima limpo."
-        else if {_s} is 16:
-            set time in player's world to 1000
-            send "{@prefix}Agora é dia."
-        else if {_s} is 22:
-            close player's inventory
-
+        adminClickMain(player, {_s})
+    else if {_menu} is "self":
+        adminClickSelf(player, {_s})
     else if {_menu} is "players":
-        if {_s} is 49:
-            adminMenuMain(player)
-        else if {_s} < 45:
-            set {_t} to {-adminlist::%uuid of player%::%{_s}%}
-            if {_t} is online:
-                adminMenuTarget(player, {_t})
-            else if {_t} is set:
-                send "{@prefix}&cEsse jogador saiu."
-                adminMenuPlayers(player)
-
+        adminClickPlayers(player, {_s})
     else if {_menu} is "target":
-        set {_t} to {-admintarget::%uuid of player%}
-        if {_s} is 22:
-            adminMenuPlayers(player)
-            stop
-        if {_t} is not online:
-            send "{@prefix}&cEsse jogador saiu."
-            adminMenuPlayers(player)
-            stop
-        if {_s} is 10:
-            kick {_t} due to "Expulso por um administrador"
-            adminLog(player, "kick %{_t}%")
-            send "{@prefix}&e%{_t}% &7foi expulso."
-            adminMenuPlayers(player)
-        else if {_s} is 11:
-            ban {_t} due to "Banido por um administrador"
-            adminLog(player, "ban %{_t}%")
-            send "{@prefix}&c%{_t}% &7foi banido."
-            adminMenuPlayers(player)
-        else if {_s} is 12:
-            if {mute::%uuid of {_t}%} is set:
-                delete {mute::%uuid of {_t}%}
-                send "{@prefix}&a%{_t}% &7foi desmutado."
-                adminLog(player, "unmute %{_t}%")
-            else:
-                set {mute::%uuid of {_t}%} to true
-                send "{@prefix}&c%{_t}% &7foi mutado."
-                adminLog(player, "mute %{_t}%")
-            adminMenuTarget(player, {_t})
-        else if {_s} is 13:
-            teleport player to {_t}
-            close player's inventory
-        else if {_s} is 14:
-            teleport {_t} to player
-            send "{@prefix}&e%{_t}% &7foi trazido até você."
-            close player's inventory
-        else if {_s} is 15:
-            heal {_t}
-            set food level of {_t} to 20
-            send "{@prefix}&e%{_t}% &7foi curado."
-        else if {_s} is 16:
-            if gamemode of {_t} is creative:
-                set gamemode of {_t} to survival
-            else:
-                set gamemode of {_t} to creative
-            send "{@prefix}Gamemode de &e%{_t}%&7: &e%gamemode of {_t}%"
-        else if {_s} is 19:
-            open {_t}'s inventory to player
-            delete {-adminmenu::%uuid of player%}
+        adminClickTarget(player, {_s})
+    else if {_menu} is "world":
+        adminClickWorld(player, {_s})
+    else if {_menu} is "server":
+        adminClickServer(player, {_s})
+    else if {_menu} is "tp":
+        adminClickTp(player, {_s})
+    else if {_menu} is "fun":
+        adminClickFun(player, {_s})
+    else if {_menu} is "kit":
+        adminClickKit(player, {_s})
+    else if {_menu} is "banned":
+        adminClickBanned(player, {_s})
+    else if {_menu} is "confirm":
+        adminClickConfirm(player, {_s})

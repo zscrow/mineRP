@@ -7,3 +7,5 @@ crash-reports/
 *.log
 *.log.gz
 session.lock
+.fabric/
+plugins/LuckPerms/libs/

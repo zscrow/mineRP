@@ -4,5 +4,11 @@
     "name": "Scrowlly",
     "level": 4,
     "bypassesPlayerLimit": false
+  },
+  {
+    "uuid": "4eeb02c3-dd86-493a-a6ac-d7a1e3aac2de",
+    "name": "MrMagnuz",
+    "level": 4,
+    "bypassesPlayerLimit": false
   }
 ]

@@ -1,0 +1,676 @@
+#
+# PERFIL RP - Servidor Minecraft RP
+#
+# /me (ou /perfil, /profile) ..... abre o seu perfil (ficha de personagem)
+# /perfil <jogador> .............. vê o perfil de outro jogador
+# /classe ........................ escolher/trocar a classe
+# /money [jogador] (/saldo) ...... saldo
+# /pay <jogador> <valor> ......... transferir dinheiro
+# /depositar <valor> ............. carteira -> banco
+# /sacar <valor> ................. banco -> carteira
+# /top ........................... jogadores mais ricos
+# /eco give|take|set <jogador> <valor> ... administração (permissão admin.panel)
+# /eco classe <jogador> <classe> ......... define a classe sem custo
+#
+# Dados salvos em {rp::<uuid>::...}  (variables.csv)
+#
+
+options:
+    prefix: &8[&6Perfil&8]&7
+    adminperm: admin.panel
+    moeda: $
+    dinheiroinicial: 100
+    pontosiniciais: 3
+    pontosporlevel: 2
+    nivelmax: 50
+    maxatributo: 25
+    custotrocaclasse: 1000
+    custoresetattr: 500
+
+# ======================================================================
+#  UTILIDADES
+# ======================================================================
+
+function rpMsg(p: player, m: text):
+    send "{@prefix} %{_m}%" to {_p}
+
+function rpBtn(i: itemtype, n: text, l: text = "") :: itemtype:
+    if {_l} is "":
+        return {_i} named {_n}
+    set {_l::*} to split {_l} at "|"
+    return {_i} named {_n} with lore {_l::*}
+
+function rpFill(inv: inventory, size: number):
+    loop {_size} times:
+        set slot (loop-number - 1) of {_inv} to gray stained glass pane named "&r"
+
+function rpFmt(n: number) :: text:
+    return "{@moeda}%floor({_n})%"
+
+function rpMoney(u: text) :: number:
+    return {rp::%{_u}%::money} ? 0
+
+function rpBank(u: text) :: number:
+    return {rp::%{_u}%::bank} ? 0
+
+function rpBar(cur: number, max: number) :: text:
+    set {_f} to 0
+    if {_max} > 0:
+        set {_f} to floor(({_cur} / {_max}) * 20)
+    if {_f} > 20:
+        set {_f} to 20
+    set {_s} to ""
+    loop 20 times:
+        if loop-number <= {_f}:
+            set {_s} to "%{_s}%&a|"
+        else:
+            set {_s} to "%{_s}%&7|"
+    return {_s}
+
+function rpNeed(level: number) :: number:
+    return 100 + (({_level} - 1) * 50)
+
+# ======================================================================
+#  CLASSES
+# ======================================================================
+
+# bônus de atributos por classe
+function rpBonus(c: text, k: text) :: number:
+    if {_c} is "Engenheiro":
+        if {_k} is "int":
+            return 2
+        if {_k} is "vit":
+            return 1
+    else if {_c} is "Mercenário":
+        if {_k} is "str":
+            return 2
+        if {_k} is "vit":
+            return 1
+    else if {_c} is "Explorador":
+        if {_k} is "agi":
+            return 2
+        if {_k} is "vit":
+            return 1
+    else if {_c} is "Alquimista":
+        if {_k} is "int":
+            return 2
+        if {_k} is "car":
+            return 1
+    else if {_c} is "Mercador":
+        if {_k} is "car":
+            return 2
+        if {_k} is "agi":
+            return 1
+    else if {_c} is "Piloto":
+        if {_k} is "agi":
+            return 2
+        if {_k} is "car":
+            return 1
+    return 0
+
+function rpClassDesc(c: text) :: text:
+    if {_c} is "Engenheiro":
+        return "&7Mestre das engrenagens e do vapor.|&b+2 Inteligência &7/ &c+1 Vitalidade"
+    if {_c} is "Mercenário":
+        return "&7Espada de aluguel, nervos de aço.|&c+2 Força &7/ &c+1 Vitalidade"
+    if {_c} is "Explorador":
+        return "&7Mapeia o que ninguém viu.|&a+2 Agilidade &7/ &c+1 Vitalidade"
+    if {_c} is "Alquimista":
+        return "&7Poções, reagentes e fórmulas.|&b+2 Inteligência &7/ &d+1 Carisma"
+    if {_c} is "Mercador":
+        return "&7Negócio fechado é negócio feito.|&d+2 Carisma &7/ &a+1 Agilidade"
+    if {_c} is "Piloto":
+        return "&7Senhor dos dirigíveis.|&a+2 Agilidade &7/ &d+1 Carisma"
+    return "&7Sem classe."
+
+function rpStat(u: text, k: text) :: number:
+    set {_c} to {rp::%{_u}%::class} ? ""
+    return ({rp::%{_u}%::%{_k}%} ? 0) + rpBonus({_c}, {_k})
+
+function rpApply(p: player):
+    set {_u} to uuid of {_p}
+    set {_hp} to 20 + (rpStat({_u}, "vit") * 2)
+    if {_hp} > 80:
+        set {_hp} to 80
+    set max health of {_p} to {_hp}
+    set {_sp} to 0.2 + (rpStat({_u}, "agi") * 0.004)
+    if {_sp} > 0.4:
+        set {_sp} to 0.4
+    set {_p}'s walk speed to {_sp}
+
+# ======================================================================
+#  DADOS DO JOGADOR
+# ======================================================================
+
+function rpInit(p: player):
+    set {_u} to uuid of {_p}
+    set {rp::%{_u}%::name} to name of {_p}
+    if {rp::%{_u}%::created} is not set:
+        set {rp::%{_u}%::created} to now
+        set {rp::%{_u}%::money} to {@dinheiroinicial}
+        set {rp::%{_u}%::bank} to 0
+        set {rp::%{_u}%::level} to 1
+        set {rp::%{_u}%::xp} to 0
+        set {rp::%{_u}%::points} to {@pontosiniciais}
+        set {rp::%{_u}%::deaths} to 0
+        set {rp::%{_u}%::mobkills} to 0
+        set {rp::%{_u}%::playerkills} to 0
+        set {rp::%{_u}%::str} to 0
+        set {rp::%{_u}%::agi} to 0
+        set {rp::%{_u}%::int} to 0
+        set {rp::%{_u}%::vit} to 0
+        set {rp::%{_u}%::car} to 0
+
+function rpAddMoney(u: text, n: number):
+    set {rp::%{_u}%::money} to (rpMoney({_u}) + {_n})
+    if {rp::%{_u}%::money} < 0:
+        set {rp::%{_u}%::money} to 0
+
+function rpLevelUp(p: player):
+    set {_u} to uuid of {_p}
+    add 1 to {rp::%{_u}%::level}
+    add {@pontosporlevel} to {rp::%{_u}%::points}
+    set {_bonus} to 50 * {rp::%{_u}%::level}
+    rpAddMoney({_u}, {_bonus})
+    send title "&6&lNÍVEL %{rp::%{_u}%::level}%" with subtitle "&e+{@pontosporlevel} pontos de atributo e %rpFmt({_bonus})%" to {_p}
+    play sound "entity.player.levelup" with volume 1 to {_p}
+    rpMsg({_p}, "&6Subiu para o nível &e%{rp::%{_u}%::level}%&6! Use &e/me &6para distribuir pontos.")
+
+function rpAddXp(p: player, n: number):
+    set {_u} to uuid of {_p}
+    if {rp::%{_u}%::level} >= {@nivelmax}:
+        stop
+    set {_gain} to {_n} * (1 + (rpStat({_u}, "int") * 0.05))
+    add {_gain} to {rp::%{_u}%::xp}
+    while {rp::%{_u}%::xp} >= rpNeed({rp::%{_u}%::level}):
+        subtract rpNeed({rp::%{_u}%::level}) from {rp::%{_u}%::xp}
+        rpLevelUp({_p})
+        if {rp::%{_u}%::level} >= {@nivelmax}:
+            set {rp::%{_u}%::xp} to 0
+            stop
+
+function rpSpend(p: player, k: text):
+    set {_u} to uuid of {_p}
+    if {rp::%{_u}%::points} <= 0:
+        rpMsg({_p}, "&cVocê não tem pontos de atributo.")
+        stop
+    if ({rp::%{_u}%::%{_k}%} ? 0) >= {@maxatributo}:
+        rpMsg({_p}, "&cEsse atributo já está no máximo.")
+        stop
+    add 1 to {rp::%{_u}%::%{_k}%}
+    subtract 1 from {rp::%{_u}%::points}
+    rpApply({_p})
+
+function rpSetClass(p: player, c: text):
+    set {_u} to uuid of {_p}
+    if {rp::%{_u}%::class} is {_c}:
+        rpMsg({_p}, "&cVocê já é &e%{_c}%&c.")
+        stop
+    if {rp::%{_u}%::class} is set:
+        if rpMoney({_u}) < {@custotrocaclasse}:
+            rpMsg({_p}, "&cTrocar de classe custa &e%rpFmt({@custotrocaclasse})%&c.")
+            stop
+        rpAddMoney({_u}, 0 - {@custotrocaclasse})
+    set {rp::%{_u}%::class} to {_c}
+    rpApply({_p})
+    send title "&6%{_c}%" with subtitle "&7Nova classe escolhida" to {_p}
+    play sound "entity.player.levelup" with volume 1 to {_p}
+    rpMsg({_p}, "Agora você é &e%{_c}%&7.")
+
+function rpResetAttrs(p: player):
+    set {_u} to uuid of {_p}
+    if rpMoney({_u}) < {@custoresetattr}:
+        rpMsg({_p}, "&cResetar atributos custa &e%rpFmt({@custoresetattr})%&c.")
+        stop
+    rpAddMoney({_u}, 0 - {@custoresetattr})
+    set {rp::%{_u}%::str} to 0
+    set {rp::%{_u}%::agi} to 0
+    set {rp::%{_u}%::int} to 0
+    set {rp::%{_u}%::vit} to 0
+    set {rp::%{_u}%::car} to 0
+    set {rp::%{_u}%::points} to {@pontosiniciais} + (({rp::%{_u}%::level} - 1) * {@pontosporlevel})
+    rpApply({_p})
+    rpMsg({_p}, "Atributos resetados. Você tem &e%{rp::%{_u}%::points}% &7pontos para distribuir.")
+
+# ======================================================================
+#  MENUS
+# ======================================================================
+
+function rpOpen(p: player, inv: inventory, id: text):
+    set {-rpmenu::%uuid of {_p}%} to {_id}
+    open {_inv} to {_p}
+    add 1 to {-rpver::%uuid of {_p}%}
+
+function rpMenu(v: player, t: offlineplayer):
+    set {_tu} to uuid of {_t}
+    set {_self} to false
+    if uuid of {_v} is {_tu}:
+        set {_self} to true
+    set {_name} to {rp::%{_tu}%::name} ? "Desconhecido"
+    set {_rpname} to {rp::%{_tu}%::rpname} ? "Não definido"
+    set {_rpage} to {rp::%{_tu}%::rpage} ? "Não definida"
+    set {_rpbio} to {rp::%{_tu}%::rpbio} ? "Sem história escrita"
+    set {_created} to {rp::%{_tu}%::created} ? "?"
+    set {_sstr} to rpStat({_tu}, "str")
+    set {_sagi} to rpStat({_tu}, "agi")
+    set {_sint} to rpStat({_tu}, "int")
+    set {_svit} to rpStat({_tu}, "vit")
+    set {_scar} to rpStat({_tu}, "car")
+    set {_lvl} to {rp::%{_tu}%::level} ? 1
+    set {_xp} to {rp::%{_tu}%::xp} ? 0
+    set {_cls} to {rp::%{_tu}%::class} ? "Sem classe"
+    set {_m} to a new chest inventory with 6 rows named "&8Perfil de %{_name}%"
+    rpFill({_m}, 54)
+
+    set slot 4 of {_m} to rpBtn({_t}'s skull, "&6&l%{_name}%", "&7Classe: &e%{_cls}%|&7Nível: &e%{_lvl}%|&7Personagem: &f%{_rpname}%")
+
+    set slot 10 of {_m} to rpBtn(name tag, "&eNome do personagem", "&f%{_rpname}%|&8|&7Clique para alterar")
+    set slot 11 of {_m} to rpBtn(clock, "&eIdade", "&f%{_rpage}%|&8|&7Clique para alterar")
+    set slot 12 of {_m} to rpBtn(book, "&eHistória", "&f%{_rpbio}%|&8|&7Clique para alterar")
+    set slot 13 of {_m} to rpBtn(rpClassIcon({_cls}), "&6Classe: &e%{_cls}%", "%rpClassDesc({_cls})%|&8|&7Clique para escolher/trocar")
+    set slot 14 of {_m} to rpBtn(experience bottle, "&aNível &e%{_lvl}%", "&7XP: &f%floor({_xp})%&7/&f%rpNeed({_lvl})%|%rpBar({_xp}, rpNeed({_lvl}))%")
+    set slot 15 of {_m} to rpBtn(gold ingot, "&6Carteira: &e%rpFmt(rpMoney({_tu}))%", "&7Clique para &adepositar &7no banco")
+    set slot 16 of {_m} to rpBtn(ender chest, "&6Banco: &e%rpFmt(rpBank({_tu}))%", "&7Clique para &csacar &7do banco")
+
+    set {_pts} to {rp::%{_tu}%::points} ? 0
+    set {_ptsline} to "&7Pontos livres: &e%{_pts}%"
+    set slot 19 of {_m} to rpBtn(iron sword, "&cForça: &f%{_sstr}%", "&7Aumenta o dano corpo a corpo (+4%% por ponto)|%{_ptsline}%|&8|&7Clique para &a+1 &7ponto")
+    set slot 20 of {_m} to rpBtn(feather, "&aAgilidade: &f%{_sagi}%", "&7Aumenta a velocidade de movimento|%{_ptsline}%|&8|&7Clique para &a+1 &7ponto")
+    set slot 21 of {_m} to rpBtn(enchanted book, "&bInteligência: &f%{_sint}%", "&7Aumenta o XP ganho (+5%% por ponto)|%{_ptsline}%|&8|&7Clique para &a+1 &7ponto")
+    set slot 22 of {_m} to rpBtn(golden apple, "&4Vitalidade: &f%{_svit}%", "&7Aumenta a vida máxima (+1 coração por ponto)|%{_ptsline}%|&8|&7Clique para &a+1 &7ponto")
+    set slot 23 of {_m} to rpBtn(emerald, "&dCarisma: &f%{_scar}%", "&7Aumenta o dinheiro ganho com mobs|%{_ptsline}%|&8|&7Clique para &a+1 &7ponto")
+    set slot 24 of {_m} to rpBtn(nether star, "&ePontos livres: &f%{_pts}%", "&7Ganhe pontos subindo de nível")
+    set slot 25 of {_m} to rpBtn(barrier, "&cResetar atributos", "&7Custa &e%rpFmt({@custoresetattr})%|&7Devolve todos os pontos")
+
+    set slot 28 of {_m} to rpBtn(skeleton skull, "&7Mortes: &f%{rp::%{_tu}%::deaths} ? 0%")
+    set slot 29 of {_m} to rpBtn(zombie head, "&7Monstros abatidos: &f%{rp::%{_tu}%::mobkills} ? 0%")
+    set slot 30 of {_m} to rpBtn(player head, "&7Jogadores abatidos: &f%{rp::%{_tu}%::playerkills} ? 0%")
+    set slot 31 of {_m} to rpBtn(clock, "&7Tempo de jogo: &f%{_t}'s time played%")
+    set slot 32 of {_m} to rpBtn(oak sign, "&7Chegou em: &f%{_created}%")
+    set slot 33 of {_m} to rpBtn(gold block, "&6Mais ricos", "&7Clique para ver o ranking")
+    set slot 34 of {_m} to rpBtn(chest, "&7Patrimônio: &e%rpFmt(rpMoney({_tu}) + rpBank({_tu}))%", "&7Carteira + banco")
+
+    set slot 49 of {_m} to rpBtn(barrier, "&cFechar")
+    set {-rptarget::%uuid of {_v}%} to {_tu}
+    rpOpen({_v}, {_m}, "profile")
+
+function rpClassIcon(c: text) :: itemtype:
+    if {_c} is "Engenheiro":
+        return piston
+    if {_c} is "Mercenário":
+        return iron sword
+    if {_c} is "Explorador":
+        return compass
+    if {_c} is "Alquimista":
+        return brewing stand
+    if {_c} is "Mercador":
+        return emerald
+    if {_c} is "Piloto":
+        return elytra
+    return barrier
+
+function rpMenuClass(p: player):
+    set {_m} to a new chest inventory with 3 rows named "&8Escolha sua classe"
+    rpFill({_m}, 27)
+    set {_cur} to {rp::%uuid of {_p}%::class} ? ""
+    set {_cost} to "&7Primeira escolha &agrátis&7."
+    if {_cur} is not "":
+        set {_cost} to "&7Trocar custa &e%rpFmt({@custotrocaclasse})%&7."
+    set {_i} to 10
+    loop "Engenheiro", "Mercenário", "Explorador", "Alquimista", "Mercador" and "Piloto":
+        set slot {_i} of {_m} to rpBtn(rpClassIcon(loop-value), "&6%loop-value%", "%rpClassDesc(loop-value)%|&8|%{_cost}%")
+        set {-rpclass::%uuid of {_p}%::%{_i}%} to loop-value
+        add 1 to {_i}
+    set slot 22 of {_m} to rpBtn(arrow, "&7Voltar")
+    rpOpen({_p}, {_m}, "class")
+
+function rpMenuTop(p: player):
+    set {_m} to a new chest inventory with 3 rows named "&8Os mais ricos"
+    rpFill({_m}, 27)
+    delete {_tot::*}
+    loop {rp::*}:
+        set {_tot::%loop-index%} to rpMoney(loop-index) + rpBank(loop-index)
+    set {_slot} to 10
+    set {_rank} to 1
+    loop 5 times:
+        set {_best} to ""
+        set {_bv} to -1
+        loop {_tot::*}:
+            set {_cv} to loop-value-2
+            if {_cv} > {_bv}:
+                set {_bv} to {_cv}
+                set {_best} to loop-index
+        if {_best} is not "":
+            set {_bn} to {rp::%{_best}%::name} ? "?"
+            set {_bc} to {rp::%{_best}%::class} ? "Sem classe"
+            set slot {_slot} of {_m} to rpBtn(gold ingot, "&6#%{_rank}%&f %{_bn}%", "&7Patrimônio: &e%rpFmt({_bv})%|&7Classe: &f%{_bc}%")
+            delete {_tot::%{_best}%}
+        add 1 to {_slot}
+        add 1 to {_rank}
+    set slot 22 of {_m} to rpBtn(arrow, "&7Voltar")
+    rpOpen({_p}, {_m}, "top")
+
+# ======================================================================
+#  PROMPTS DE CHAT
+# ======================================================================
+
+function rpPrompt(p: player, kind: text, hint: text):
+    set {-rpprompt::%uuid of {_p}%} to {_kind}
+    close {_p}'s inventory
+    send "{@prefix} &e%{_hint}% &7(digite &ccancelar &7para abortar)" to {_p}
+
+function rpPromptDone(p: player, kind: text, text: text):
+    set {_u} to uuid of {_p}
+    if {_kind} is "rpname":
+        if length of {_text} > 24:
+            rpMsg({_p}, "&cMáximo de 24 letras.")
+            stop
+        set {rp::%{_u}%::rpname} to {_text}
+        rpMsg({_p}, "Nome do personagem: &e%{_text}%&7.")
+    else if {_kind} is "rpage":
+        set {_n} to {_text} parsed as number
+        if {_n} is not set:
+            rpMsg({_p}, "&cDigite só o número.")
+            stop
+        if {_n} < 10:
+            rpMsg({_p}, "&cIdade mínima: 10.")
+            stop
+        if {_n} > 200:
+            rpMsg({_p}, "&cIdade máxima: 200.")
+            stop
+        set {rp::%{_u}%::rpage} to "%floor({_n})% anos"
+        rpMsg({_p}, "Idade definida.")
+    else if {_kind} is "rpbio":
+        if length of {_text} > 120:
+            rpMsg({_p}, "&cMáximo de 120 letras.")
+            stop
+        set {rp::%{_u}%::rpbio} to {_text}
+        rpMsg({_p}, "História salva.")
+    else if {_kind} is "deposit":
+        set {_n} to {_text} parsed as number
+        rpDeposit({_p}, {_n})
+    else if {_kind} is "withdraw":
+        set {_n} to {_text} parsed as number
+        rpWithdraw({_p}, {_n})
+    rpMenu({_p}, {_p})
+
+# ======================================================================
+#  DINHEIRO
+# ======================================================================
+
+function rpDeposit(p: player, n: number):
+    set {_u} to uuid of {_p}
+    if {_n} is not set:
+        rpMsg({_p}, "&cValor inválido.")
+        stop
+    set {_n} to floor({_n})
+    if {_n} <= 0:
+        rpMsg({_p}, "&cValor inválido.")
+        stop
+    if rpMoney({_u}) < {_n}:
+        rpMsg({_p}, "&cVocê não tem tanto dinheiro na carteira.")
+        stop
+    rpAddMoney({_u}, 0 - {_n})
+    set {rp::%{_u}%::bank} to rpBank({_u}) + {_n}
+    rpMsg({_p}, "Depositado: &e%rpFmt({_n})%&7.")
+
+function rpWithdraw(p: player, n: number):
+    set {_u} to uuid of {_p}
+    if {_n} is not set:
+        rpMsg({_p}, "&cValor inválido.")
+        stop
+    set {_n} to floor({_n})
+    if {_n} <= 0:
+        rpMsg({_p}, "&cValor inválido.")
+        stop
+    if rpBank({_u}) < {_n}:
+        rpMsg({_p}, "&cVocê não tem tanto no banco.")
+        stop
+    set {rp::%{_u}%::bank} to rpBank({_u}) - {_n}
+    rpAddMoney({_u}, {_n})
+    rpMsg({_p}, "Sacado: &e%rpFmt({_n})%&7.")
+
+# ======================================================================
+#  COMANDOS
+# ======================================================================
+
+command /me:
+    aliases: /perfil, /profile
+    description: Abre o seu perfil
+    executable by: players
+    trigger:
+        rpInit(player)
+        rpMenu(player, player)
+
+command /verperfil <offlineplayer>:
+    aliases: /perfilde
+    description: Vê o perfil de outro jogador
+    executable by: players
+    trigger:
+        if {rp::%uuid of arg-1%::created} is not set:
+            rpMsg(player, "&cEsse jogador ainda não tem perfil.")
+            stop
+        rpMenu(player, arg-1)
+
+command /classe:
+    description: Escolhe a sua classe
+    executable by: players
+    trigger:
+        rpInit(player)
+        rpMenuClass(player)
+
+command /money [<offlineplayer>]:
+    aliases: /saldo, /bal
+    description: Mostra o saldo
+    trigger:
+        if arg-1 is set:
+            set {_u} to uuid of arg-1
+            send "{@prefix} &e%arg-1%&7: carteira &e%rpFmt(rpMoney({_u}))% &7| banco &e%rpFmt(rpBank({_u}))%" to sender
+        else if sender is a player:
+            set {_u} to uuid of player
+            rpInit(player)
+            send "{@prefix} &7Carteira: &e%rpFmt(rpMoney({_u}))% &7| Banco: &e%rpFmt(rpBank({_u}))%" to sender
+
+command /pay <player> <integer>:
+    description: Envia dinheiro para outro jogador
+    usage: /pay <jogador> <valor>
+    executable by: players
+    trigger:
+        if arg-1 is player:
+            rpMsg(player, "&cVocê não pode pagar a si mesmo.")
+            stop
+        if arg-2 <= 0:
+            rpMsg(player, "&cValor inválido.")
+            stop
+        rpInit(player)
+        rpInit(arg-1)
+        if rpMoney(uuid of player) < arg-2:
+            rpMsg(player, "&cVocê não tem dinheiro suficiente.")
+            stop
+        rpAddMoney(uuid of player, 0 - arg-2)
+        rpAddMoney(uuid of arg-1, arg-2)
+        rpMsg(player, "Você enviou &e%rpFmt(arg-2)% &7para &e%arg-1%&7.")
+        rpMsg(arg-1, "Você recebeu &e%rpFmt(arg-2)% &7de &e%player%&7.")
+        log "%player% pagou %arg-2% para %arg-1%" to file "economia.log"
+
+command /depositar <integer>:
+    description: Carteira para o banco
+    executable by: players
+    trigger:
+        rpInit(player)
+        rpDeposit(player, arg-1)
+
+command /sacar <integer>:
+    description: Banco para a carteira
+    executable by: players
+    trigger:
+        rpInit(player)
+        rpWithdraw(player, arg-1)
+
+command /top:
+    description: Ranking dos mais ricos
+    executable by: players
+    trigger:
+        rpMenuTop(player)
+
+command /eco <text> <offlineplayer> <text>:
+    description: Administração da economia
+    usage: /eco <give|take|set|classe> <jogador> <valor|classe>
+    permission: {@adminperm}
+    permission message: &cVocê não tem permissão.
+    trigger:
+        set {_u} to uuid of arg-2
+        if {rp::%{_u}%::created} is not set:
+            send "{@prefix} &cEsse jogador ainda não tem perfil (ele precisa entrar uma vez)." to sender
+            stop
+        if arg-1 is "classe":
+            set {rp::%{_u}%::class} to arg-3
+            send "{@prefix} &7Classe de &e%arg-2% &7definida: &e%arg-3%" to sender
+            if arg-2 is online:
+                rpApply(arg-2)
+            stop
+        set {_n} to arg-3 parsed as number
+        if {_n} is not set:
+            send "{@prefix} &cValor inválido." to sender
+            stop
+        if arg-1 is "give":
+            rpAddMoney({_u}, {_n})
+        else if arg-1 is "take":
+            rpAddMoney({_u}, 0 - {_n})
+        else if arg-1 is "set":
+            set {rp::%{_u}%::money} to {_n}
+        else:
+            send "{@prefix} &cUse give, take, set ou classe." to sender
+            stop
+        send "{@prefix} &7Carteira de &e%arg-2%&7: &e%rpFmt(rpMoney({_u}))%" to sender
+        log "%sender% eco %arg-1% %arg-2% %{_n}%" to file "economia.log"
+
+# ======================================================================
+#  EVENTOS
+# ======================================================================
+
+on join:
+    rpInit(player)
+    wait 1 second
+    rpApply(player)
+    if {rp::%uuid of player%::class} is not set:
+        rpMsg(player, "Bem-vindo! Use &e/me &7para ver o seu perfil e &e/classe &7para escolher sua classe.")
+
+on respawn:
+    wait 1 tick
+    rpApply(player)
+
+on death of player:
+    add 1 to {rp::%uuid of victim%::deaths}
+    if attacker is a player:
+        add 1 to {rp::%uuid of attacker%::playerkills}
+
+on death:
+    attacker is a player
+    victim is not a player
+    if victim is a zombie or skeleton or creeper or spider or witch or slime or phantom or enderman or drowned or husk or stray or pillager:
+        set {_u} to uuid of attacker
+        add 1 to {rp::%{_u}%::mobkills}
+        rpAddXp(attacker, 10)
+        set {_coins} to (random integer between 1 and 5) + floor(rpStat({_u}, "car") / 2)
+        rpAddMoney({_u}, {_coins})
+        send action bar "&6+%rpFmt({_coins})% &7| &a+10 XP" to attacker
+
+on damage:
+    attacker is a player
+    set {_str} to rpStat(uuid of attacker, "str")
+    if {_str} > 0:
+        set damage to damage * (1 + ({_str} * 0.04))
+
+on chat:
+    set {_u} to uuid of player
+    if {-rpprompt::%{_u}%} is set:
+        cancel event
+        set {_k} to {-rpprompt::%{_u}%}
+        delete {-rpprompt::%{_u}%}
+        set {_msg} to message
+        if {_msg} is "cancelar":
+            rpMsg(player, "Cancelado.")
+            stop
+        wait 1 tick
+        rpPromptDone(player, {_k}, {_msg})
+
+on quit:
+    set {_u} to uuid of player
+    delete {-rpmenu::%{_u}%}
+    delete {-rptarget::%{_u}%}
+    delete {-rpver::%{_u}%}
+    delete {-rpprompt::%{_u}%}
+    delete {-rpclass::%{_u}%::*}
+
+on inventory close:
+    set {_v} to {-rpver::%uuid of player%}
+    wait 2 ticks
+    if {-rpver::%uuid of player%} is {_v}:
+        delete {-rpmenu::%uuid of player%}
+
+on inventory click:
+    set {_menu} to {-rpmenu::%uuid of player%}
+    {_menu} is set
+    cancel event
+    if clicked inventory is player's inventory:
+        stop
+    set {_s} to index of event-slot
+    if {_menu} is "profile":
+        rpClickProfile(player, {_s})
+    else if {_menu} is "class":
+        rpClickClass(player, {_s})
+    else if {_menu} is "top":
+        if {_s} is 22:
+            rpMenu(player, player)
+
+function rpClickProfile(p: player, s: number):
+    set {_u} to uuid of {_p}
+    if {_s} is 49:
+        close {_p}'s inventory
+        stop
+    if {_s} is 33:
+        rpMenuTop({_p})
+        stop
+    # só o dono do perfil mexe nos botões
+    if {-rptarget::%{_u}%} is not {_u}:
+        stop
+    if {_s} is 10:
+        rpPrompt({_p}, "rpname", "Digite o nome do seu personagem:")
+    else if {_s} is 11:
+        rpPrompt({_p}, "rpage", "Digite a idade do seu personagem:")
+    else if {_s} is 12:
+        rpPrompt({_p}, "rpbio", "Escreva a história do seu personagem (até 120 letras):")
+    else if {_s} is 13:
+        rpMenuClass({_p})
+    else if {_s} is 15:
+        rpPrompt({_p}, "deposit", "Quanto depositar? (você tem %rpFmt(rpMoney({_u}))%)")
+    else if {_s} is 16:
+        rpPrompt({_p}, "withdraw", "Quanto sacar? (você tem %rpFmt(rpBank({_u}))% no banco)")
+    else if {_s} is 19:
+        rpSpend({_p}, "str")
+        rpMenu({_p}, {_p})
+    else if {_s} is 20:
+        rpSpend({_p}, "agi")
+        rpMenu({_p}, {_p})
+    else if {_s} is 21:
+        rpSpend({_p}, "int")
+        rpMenu({_p}, {_p})
+    else if {_s} is 22:
+        rpSpend({_p}, "vit")
+        rpMenu({_p}, {_p})
+    else if {_s} is 23:
+        rpSpend({_p}, "car")
+        rpMenu({_p}, {_p})
+    else if {_s} is 25:
+        rpResetAttrs({_p})
+        rpMenu({_p}, {_p})
+
+function rpClickClass(p: player, s: number):
+    if {_s} is 22:
+        rpMenu({_p}, {_p})
+        stop
+    set {_c} to {-rpclass::%uuid of {_p}%::%{_s}%}
+    if {_c} is set:
+        rpSetClass({_p}, {_c})
+        rpMenu({_p}, {_p})

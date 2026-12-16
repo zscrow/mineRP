@@ -9,7 +9,8 @@
     "criteria": {
       "minecraft:taiga": "2026-12-16 19:40:55 -0300",
       "minecraft:grove": "2026-12-16 19:42:48 -0300",
-      "minecraft:forest": "2026-12-16 19:50:24 -0300"
+      "minecraft:forest": "2026-12-16 19:50:24 -0300",
+      "minecraft:frozen_peaks": "2026-12-16 20:07:50 -0300"
     },
     "done": false
   },
@@ -28,6 +29,48 @@
   "minecraft:adventure/root": {
     "criteria": {
       "killed_by_something": "2026-12-16 19:47:25 -0300"
+    },
+    "done": true
+  },
+  "minecraft:recipes/building_blocks/blue_ice": {
+    "criteria": {
+      "has_packed_ice": "2026-12-16 20:11:32 -0300"
+    },
+    "done": true
+  },
+  "minecraft:story/shiny_gear": {
+    "criteria": {
+      "diamond_chestplate": "2026-12-16 20:12:33 -0300"
+    },
+    "done": true
+  },
+  "minecraft:recipes/building_blocks/waxed_cut_copper_from_waxed_copper_block_stonecutting": {
+    "criteria": {
+      "has_waxed_copper_block": "2026-12-16 20:25:11 -0300"
+    },
+    "done": true
+  },
+  "minecraft:recipes/building_blocks/waxed_cut_copper": {
+    "criteria": {
+      "has_waxed_copper_block": "2026-12-16 20:25:11 -0300"
+    },
+    "done": true
+  },
+  "minecraft:recipes/building_blocks/waxed_cut_copper_stairs_from_waxed_copper_block_stonecutting": {
+    "criteria": {
+      "has_waxed_copper_block": "2026-12-16 20:25:11 -0300"
+    },
+    "done": true
+  },
+  "minecraft:recipes/misc/copper_ingot_from_waxed_copper_block": {
+    "criteria": {
+      "has_waxed_copper_block": "2026-12-16 20:25:11 -0300"
+    },
+    "done": true
+  },
+  "minecraft:recipes/building_blocks/waxed_cut_copper_slab_from_waxed_copper_block_stonecutting": {
+    "criteria": {
+      "has_waxed_copper_block": "2026-12-16 20:25:11 -0300"
     },
     "done": true
   },
