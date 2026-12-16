@@ -1,0 +1,8 @@
+# Java embutido, bibliotecas e caches (regeneráveis)
+runtime/
+libraries/
+.arclight/
+logs/
+crash-reports/
+*.log
+*.log.gz
