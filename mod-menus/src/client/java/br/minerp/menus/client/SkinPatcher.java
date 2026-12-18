@@ -28,6 +28,9 @@ public final class SkinPatcher {
         ResourceLocation loc;
         DynamicTexture tex;
         long retryAt;
+        NativeImage orig; // skin sem as peças, para repintar o brilho
+        int[] lv, st;
+        int animKey = -1;
     }
 
     private static final Map<UUID, Entry> CACHE = new HashMap<>();
@@ -69,6 +72,7 @@ public final class SkinPatcher {
         }
         String sig = Arrays.toString(lv) + Arrays.toString(st);
         if (e != null && e.tex != null && e.base.equals(skin.texture()) && e.sig.equals(sig)) {
+            animate(id, e);
             return with(skin, e.loc);
         }
         if (e == null) {
@@ -84,14 +88,41 @@ public final class SkinPatcher {
             e.retryAt = now + 500; // a skin ainda está carregando
             return skin;
         }
-        SkinPatches.apply(img, lv, st);
         release(e);
+        e.orig = new NativeImage(img.getWidth(), img.getHeight(), false);
+        e.orig.copyFrom(img);
+        e.lv = lv;
+        e.st = st;
+        e.animKey = -1;
+        SkinPatches.pulse = 0.5f;
+        SkinPatches.flash = 0f;
+        SkinPatches.apply(img, lv, st);
         e.base = skin.texture();
         e.sig = sig;
         e.tex = new DynamicTexture(img);
         e.loc = ResourceLocation.fromNamespaceAndPath(MinerpMenus.MOD_ID, "skin/" + id.toString().replace("-", "") + "/" + Integer.toHexString(sig.hashCode()) + "_" + (now & 0xFFFF));
         Minecraft.getInstance().getTextureManager().register(e.loc, e.tex);
         return with(skin, e.loc);
+    }
+
+    /** Repinta o brilho (pulso lento + clarão quando a habilidade toca) sem trocar a textura de lugar. */
+    private static void animate(UUID id, Entry e) {
+        if (e.orig == null || e.tex == null || e.tex.getPixels() == null) {
+            return;
+        }
+        float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 450.0);
+        float flash = AnimState.flash(id);
+        int key = Math.round(pulse * 6) * 16 + Math.round(flash * 8);
+        if (key == e.animKey) {
+            return;
+        }
+        e.animKey = key;
+        NativeImage px = e.tex.getPixels();
+        px.copyFrom(e.orig);
+        SkinPatches.pulse = Math.round(pulse * 6) / 6f;
+        SkinPatches.flash = Math.round(flash * 8) / 8f;
+        SkinPatches.apply(px, e.lv, e.st);
+        e.tex.upload();
     }
 
     private static PlayerSkin with(PlayerSkin s, ResourceLocation loc) {

@@ -27,6 +27,7 @@ public class MinerpMenusClient implements ClientModInitializer {
 
     private static KeyMapping openProfileKey;
     private static boolean middleDown;
+    private static boolean PAL = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("playeranimator");
     private static final Map<String, KeyMapping> SKILL_KEYS = new LinkedHashMap<>();
 
     private static void refreshSkinData() {
@@ -64,8 +65,38 @@ public class MinerpMenusClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(SkillHudPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> SkillHud.set(payload.data())));
         MinerpParticle.register();
+        if (PAL) {
+            try {
+                PalAnim.init();
+            } catch (Throwable t) {
+                PAL = false;
+            }
+        }
+        String dbgAnim = System.getProperty("minerp.debuganim");
+        if (dbgAnim != null) {
+            net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(c -> {
+                if (c.player != null && c.player.tickCount % 80 == 60) {
+                    boolean ok = PAL && PalAnim.play(c.player.getUUID(), dbgAnim);
+                    br.minerp.menus.MinerpMenus.LOGGER.info("debuganim {} -> {}", dbgAnim, ok);
+                }
+            });
+        }
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("skinlayers3d")) {
+            net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(ctx -> Sl3dCompat.applyAll(Minecraft.getInstance()));
+        }
         ClientPlayNetworking.registerGlobalReceiver(br.minerp.menus.AnimPayload.TYPE, (payload, context) ->
-                context.client().execute(() -> AnimState.start(payload.uuid(), payload.anim())));
+                context.client().execute(() -> {
+                    boolean ok = false;
+                    if (PAL) {
+                        try {
+                            ok = PalAnim.play(java.util.UUID.fromString(payload.uuid()), payload.anim());
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (!ok) {
+                        AnimState.start(payload.uuid(), payload.anim());
+                    }
+                }));
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->
                 dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("minerpskin")
                         .executes(ctx -> {

@@ -29,10 +29,90 @@ public class NpcEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> SLIM = SynchedEntityData.defineId(NpcEntity.class, EntityDataSerializers.BOOLEAN);
 
     private String action = "";
+    private net.minecraft.core.BlockPos home;
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.FloatGoal(this));
+        goalSelector.addGoal(1, new HomeStrollGoal(this));
+    }
+
+    /** Dá uma voltinha por perto do ponto de origem e volta para ele; para quando tem jogador chegando perto. */
+    private static final class HomeStrollGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private final NpcEntity npc;
+        private int wait = 100;
+        private int stage; // 0 parado, 1 indo, 2 esperando lá, 3 voltando
+        private int timeout;
+
+        HomeStrollGoal(NpcEntity npc) {
+            this.npc = npc;
+            setFlags(java.util.EnumSet.of(Flag.MOVE));
+        }
+
+        private boolean playerClose() {
+            return npc.level().getNearestPlayer(npc, 3.5) != null;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (npc.home == null) {
+                npc.home = npc.blockPosition();
+            }
+            if (playerClose()) {
+                return false;
+            }
+            return stage != 0 || --wait <= 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !playerClose() && stage != 0;
+        }
+
+        @Override
+        public void start() {
+            if (stage == 0) {
+                net.minecraft.world.phys.Vec3 t = net.minecraft.world.entity.ai.util.LandRandomPos.getPosTowards(npc, 5, 3,
+                        net.minecraft.world.phys.Vec3.atBottomCenterOf(npc.home));
+                if (t == null || t.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(npc.home)) > 36) {
+                    wait = 80;
+                    return;
+                }
+                npc.getNavigation().moveTo(t.x, t.y, t.z, 0.55);
+                stage = 1;
+                timeout = 200;
+            }
+        }
+
+        @Override
+        public void stop() {
+            npc.getNavigation().stop();
+            if (stage != 0 && stage != 2) {
+                stage = 3;
+            }
+        }
+
+        @Override
+        public void tick() {
+            if (--timeout <= 0 || npc.getNavigation().isDone()) {
+                if (stage == 1) {
+                    stage = 2;
+                    timeout = 60 + npc.random.nextInt(60);
+                    npc.getNavigation().stop();
+                } else if (stage == 2) {
+                    stage = 3;
+                    timeout = 240;
+                    npc.getNavigation().moveTo(npc.home.getX() + 0.5, npc.home.getY(), npc.home.getZ() + 0.5, 0.55);
+                } else if (stage == 3) {
+                    stage = 0;
+                    wait = 200 + npc.random.nextInt(300);
+                }
+            }
+        }
+    }
 
     public NpcEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
-        setNoAi(true);
         setPersistenceRequired();
         setSilent(true);
     }
@@ -76,6 +156,11 @@ public class NpcEntity extends PathfinderMob {
         tag.putString("NpcSkinValue", skinValue());
         tag.putBoolean("NpcSlim", slim());
         tag.putString("NpcAction", action);
+        if (home != null) {
+            tag.putInt("HomeX", home.getX());
+            tag.putInt("HomeY", home.getY());
+            tag.putInt("HomeZ", home.getZ());
+        }
     }
 
     @Override
@@ -86,7 +171,10 @@ public class NpcEntity extends PathfinderMob {
         setSkin(tag.getString("NpcSkin"));
         setSkinValue(tag.getString("NpcSkinValue"), tag.getBoolean("NpcSlim"));
         action = tag.getString("NpcAction");
-        setNoAi(true);
+        setNoAi(false);
+        if (tag.contains("HomeX")) {
+            home = new net.minecraft.core.BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
+        }
     }
 
     @Override
@@ -136,7 +224,7 @@ public class NpcEntity extends PathfinderMob {
         super.tick();
         if (level() instanceof ServerLevel sl) {
             Player near = level().getNearestPlayer(this, 6.0);
-            if (near != null) {
+            if (near != null && getNavigation().isDone()) {
                 double dx = near.getX() - getX();
                 double dz = near.getZ() - getZ();
                 float yaw = (float) (Math.atan2(dz, dx) * 57.29578) - 90.0f;

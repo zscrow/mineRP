@@ -44,6 +44,16 @@ public final class AnimState {
         part.zRot = Mth.lerp(w, part.zRot, z);
     }
 
+    /** 0..1: clarão do cromo enquanto a habilidade toca (some em ~1s). */
+    public static float flash(UUID id) {
+        Play pl = PLAYING.get(id);
+        if (pl == null) {
+            return 0f;
+        }
+        float t = (System.currentTimeMillis() - pl.start) / 1000f;
+        return Math.max(0f, 1f - t / Math.max(0.6f, duration(pl.anim)));
+    }
+
     public static void apply(UUID id, PlayerModel<?> m) {
         Play pl = PLAYING.get(id);
         if (pl == null) {

@@ -20,6 +20,9 @@ public final class SkinPatches {
     private int oy = 0;
     private boolean overlay;
 
+    /** Animação do brilho: pulso (0..1) e clarão da habilidade (0..1), definidos antes de pintar. */
+    static float pulse = 0.5f, flash = 0f;
+
     private enum C { BASE, HI, LO, EDGE, GLOW, ACC, RED }
 
     private SkinPatches(NativeImage img) {
@@ -418,7 +421,12 @@ public final class SkinPatches {
             };
         }
         if (c == C.GLOW || c == C.RED) {
-            return abgr(base);
+            float k = 0.7f + 0.5f * pulse + 0.9f * flash;
+            int r = (base >> 16) & 0xFF, g = (base >> 8) & 0xFF, b = base & 0xFF;
+            r = Math.min(255, (int) (r * k + 255 * flash * 0.5f));
+            g = Math.min(255, (int) (g * k + 255 * flash * 0.5f));
+            b = Math.min(255, (int) (b * k + 255 * flash * 0.5f));
+            return abgr((r << 16) | (g << 8) | b);
         }
         return abgr(shade(base, noise));
     }

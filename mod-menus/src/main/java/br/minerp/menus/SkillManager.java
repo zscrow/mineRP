@@ -180,6 +180,8 @@ public final class SkillManager {
             if (fe != null) {
                 if (now >= fe || !p.isAlive()) {
                     endFlight(p);
+                } else if (now % 20 == 0 && takeCoal(p) < 0) {
+                    endFlight(p);
                 } else {
                     if (!p.getAbilities().mayfly) {
                         p.getAbilities().mayfly = true;
@@ -188,8 +190,11 @@ public final class SkillManager {
                     if (now % 2 == 0) {
                         flightSteam(p);
                     }
-                    if (now % 20 == 0 && fe - now <= 60) {
-                        MinerpMenus.toast(p, "torso_9", "Propulsor", "Combustível: " + ((fe - now) / 20 + 1) + "s");
+                    if (now % 20 == 0) {
+                        int left = countCoal(p);
+                        if (left <= 5) {
+                            MinerpMenus.toast(p, "torso_9", "Propulsor", "Carvão restante: " + left);
+                        }
                     }
                 }
             }
@@ -381,7 +386,11 @@ public final class SkillManager {
             case "barreira" -> shield(p, l, 12, 240, false);
             case "tesla" -> shield(p, l, 40, 400, true);
             case "propulsor" -> {
-                FLIGHT.put(p.getUUID(), now + 400);
+                if (takeCoal(p) < 0) {
+                    MinerpMenus.toast(p, "torso_9", "Propulsor", "Precisa de carvão no inventário.");
+                    return false;
+                }
+                FLIGHT.put(p.getUUID(), now + 24000);
                 p.getAbilities().mayfly = true;
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
@@ -651,6 +660,31 @@ public final class SkillManager {
         }
     }
 
+    private static boolean isCoal(net.minecraft.world.item.ItemStack st) {
+        return st.is(net.minecraft.world.item.Items.COAL) || st.is(net.minecraft.world.item.Items.CHARCOAL);
+    }
+
+    private static int countCoal(ServerPlayer p) {
+        int n = 0;
+        for (net.minecraft.world.item.ItemStack st : p.getInventory().items) {
+            if (isCoal(st)) {
+                n += st.getCount();
+            }
+        }
+        return n;
+    }
+
+    /** Gasta 1 carvão (ou carvão vegetal) do inventário; devolve quantos sobraram, ou -1 se não havia. */
+    private static int takeCoal(ServerPlayer p) {
+        for (net.minecraft.world.item.ItemStack st : p.getInventory().items) {
+            if (isCoal(st)) {
+                st.shrink(1);
+                return countCoal(p);
+            }
+        }
+        return -1;
+    }
+
     private static void endFlight(ServerPlayer p) {
         FLIGHT.remove(p.getUUID());
         GameType gm = p.gameMode.getGameModeForPlayer();
@@ -663,7 +697,7 @@ public final class SkillManager {
         ServerLevel l = p.serverLevel();
         fx(l, FxParticles.STEAM, p.position(), 20, 0.4, 0.3, 0.4, 0.05);
         sound(l, p.position(), SoundEvents.FIRE_EXTINGUISH, 1f, 0.8f);
-        MinerpMenus.toast(p, "torso_9", "Propulsor", "Sem combustível.");
+        MinerpMenus.toast(p, "torso_9", "Propulsor", "Acabou o carvão.");
     }
 
     public static void resetFlight(ServerPlayer p) {
