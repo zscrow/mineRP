@@ -1,29 +1,38 @@
-# Vila Steampunk (1.21.1)
+# Vila Steampunk · Altos do Relógio
 
-Vila em 7 ilhas flutuantes, com 3 dirigíveis (118 mil blocos).
+Mapa para **Minecraft Java 1.21.1** com 222.595 blocos distribuídos por dez ilhas. A expansão liga o cais à torre do relógio, à oficina com roda d’água e à casa do lago. A praça da oficina original continua sendo o ponto de referência.
 
-| Arquivo | Para quê |
-|---|---|
-| `world/datapacks/vila_steampunk.zip` | Constrói a vila por comando, sem plugin |
-| `config/worldedit/schematics/vila_steampunk.schem` | A mesma vila para o WorldEdit |
+Escolha **um** dos métodos abaixo. Faça uma cópia do mundo antes de construir. Instalar os arquivos por si só não altera a vila que já estiver no mundo.
 
-Use só um dos dois. Faça backup do mundo antes.
+| Método | Arquivo no servidor |
+| --- | --- |
+| Pacote de dados | [world/datapacks/vila_steampunk.zip](../../world/datapacks/vila_steampunk.zip) |
+| WorldEdit | [config/worldedit/schematics/vila_steampunk.schem](../../config/worldedit/schematics/vila_steampunk.schem) |
 
-## Data pack
+## Onde construir
 
-1. Reinicie o servidor ou use `/minecraft:reload`.
-2. Voe até o lugar, com o céu livre, perto de Y 150. Onde você estiver vira a praça da oficina.
-3. `/function vila:construir` e fique por perto até a mensagem de pronto.
+Em modo criativo, voe até uma área livre perto de **Y 150**. A posição dos seus pés marca o centro da praça. Reserve o espaço abaixo e confira o terreno embaixo das cachoeiras, pois a água continua caindo até encontrar o chão.
 
-- `/function vila:desfazer` (perto da praça): apaga os blocos da vila. Não devolve o que havia ali antes.
-- `/function vila:folhas_claras` (no mesmo ponto da construção): muda o bioma da área para selva. Opcional.
+| Eixo | Limites em relação à praça | Total |
+| --- | --- | --- |
+| X | −95 a +143 | 239 blocos |
+| Y | −41 a +77 | 119 blocos |
+| Z | −89 a +89 | 179 blocos |
+
+## Pacote de dados
+
+1. Mantenha o ZIP fechado em `world/datapacks`. Reinicie o servidor ou execute `/minecraft:reload`. Confira se `vila_steampunk.zip` aparece em `/datapack list enabled`.
+2. No mundo principal (Overworld), use `/function vila:construir` no ponto escolhido. Aguarde a mensagem de conclusão antes de sair da região.
+3. Para deixar a vegetação mais clara, execute `/function vila:folhas_claras` **no mesmo ponto**. É opcional e troca o bioma da área para selva.
+
+Para remover a vila gerada pelo pacote, fique a até 32 blocos da praça e use `/function vila:desfazer`. O comando apaga as posições da construção, inclusive alterações posteriores nesses pontos. Ele não restaura o terreno nem o bioma anterior.
+
+Se já houver uma vila da versão anterior, salve uma cópia do mundo e retire os itens guardados antes de substituí-la. O comando de remoção reconhece o marcador antigo e usa o tamanho da vila anterior. Aguarde o fim da remoção e construa a nova vila a partir da mesma praça.
 
 ## WorldEdit
 
-`//schem load vila_steampunk` e depois `//paste -a`. Para desfazer, `//undo`.
+1. Use `//schem load vila_steampunk`.
+2. Na posição escolhida, use `//paste -a` para ignorar o ar.
+3. Para reverter a colagem, use `//undo` no histórico da mesma sessão.
 
-## Tamanho
-
-199 x 156 blocos. Desce 41 e sobe 60 a partir dos pés de quem constrói. As cachoeiras caem até o chão.
-
-A vila não usa o `lobby.sk`: ela não é protegida nem ligada ao `/lobby`.
+O arquivo usa o formato Sponge v2 e a versão de dados 3955. Na adaptação da 26.1, correntes, lanternas, grades e para-raios usam blocos disponíveis na 1.21.1. As engrenagens, o relógio e a roda d’água são decorativos. A vila não depende de `lobby.sk` e não altera o comando `/lobby`.
