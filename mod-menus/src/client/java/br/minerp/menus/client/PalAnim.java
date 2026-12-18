@@ -93,9 +93,9 @@ public final class PalAnim {
         b.isLooped = true;
         b.returnTick = 0;
         b.setName("fly");
-        keys(b.body.pitch, T, 0, 1.05f, .5f, 1.15f, 1, 1.05f);
+        keys(b.body.pitch, T, 0, 1.4f, .5f, 1.5f, 1, 1.4f);
         keys(b.body.roll, T, 0, -.06f, .5f, .06f, 1, -.06f);
-        keys(b.head.pitch, T, 0, -.95f, .5f, -1.05f, 1, -.95f);
+        keys(b.head.pitch, T, 0, -1.25f, .5f, -1.35f, 1, -1.25f);
         keys(b.rightArm.pitch, T, 0, .35f, .5f, .15f, 1, .35f);
         keys(b.leftArm.pitch, T, 0, .35f, .5f, .15f, 1, .35f);
         keys(b.rightArm.roll, T, 0, .25f, .5f, .4f, 1, .25f);
@@ -321,6 +321,20 @@ public final class PalAnim {
             }
         }
         return b.build();
+    }
+
+    /** Há animação de habilidade (ou voo) tocando neste jogador? Seguro mesmo sem o Player Animator. */
+    public static boolean active(UUID id) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !(mc.level.getPlayerByUUID(id) instanceof AbstractClientPlayer p)) {
+            return false;
+        }
+        try {
+            ModifierLayer<?> layer = (ModifierLayer<?>) PlayerAnimationAccess.getPlayerAssociatedData(p).get(LAYER);
+            return layer != null && layer.isActive();
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** Para a animação de voo (volta ao normal). */

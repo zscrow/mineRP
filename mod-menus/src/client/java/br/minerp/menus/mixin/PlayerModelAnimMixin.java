@@ -9,11 +9,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Poses das habilidades ativas aplicadas por cima da animação normal do jogador. */
-@Mixin(PlayerModel.class)
+@Mixin(value = PlayerModel.class, priority = 3000)
 public abstract class PlayerModelAnimMixin {
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void minerp$pose(LivingEntity entity, float a, float b, float c, float d, float e, CallbackInfo ci) {
-        AnimState.apply(entity.getUUID(), (PlayerModel<?>) (Object) this);
+        PlayerModel<?> model = (PlayerModel<?>) (Object) this;
+        AnimState.apply(entity.getUUID(), model);
+        boolean pal;
+        try {
+            pal = br.minerp.menus.client.PalAnim.active(entity.getUUID());
+        } catch (Throwable t) {
+            pal = false;
+        }
+        br.minerp.menus.client.EmfCompat.publish(entity.getUUID(), model, pal || AnimState.playing(entity.getUUID()));
     }
 }

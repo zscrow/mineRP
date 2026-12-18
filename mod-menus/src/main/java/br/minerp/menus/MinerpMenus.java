@@ -87,7 +87,7 @@ public class MinerpMenus implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        FabricDefaultAttributeRegistry.register(NPC, Mob.createMobAttributes());
+        FabricDefaultAttributeRegistry.register(NPC, Mob.createMobAttributes().add(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.25));
         PayloadTypeRegistry.playS2C().register(PartsPayload.TYPE, PartsPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SkillHudPayload.TYPE, SkillHudPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ToastPayload.TYPE, ToastPayload.CODEC);

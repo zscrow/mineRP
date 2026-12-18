@@ -31,99 +31,157 @@ public class NpcEntity extends PathfinderMob {
     private String action = "";
     private net.minecraft.core.BlockPos home;
 
+    public NpcEntity(EntityType<? extends PathfinderMob> type, Level level) {
+        super(type, level);
+        setPersistenceRequired();
+        setSilent(true);
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.FloatGoal(this));
         goalSelector.addGoal(1, new HomeStrollGoal(this));
     }
 
-    /** Dá uma voltinha por perto do ponto de origem e volta para ele; para quando tem jogador chegando perto. */
+    /**
+     * Rotina do NPC: sai andando para lugares aleatórios ao redor do posto (até ~16 blocos, 1 a 3 paradas), volta ao posto e espera.
+     * Do meio-dia ao anoitecer fica no posto. Para de andar quando um jogador chega bem perto.
+     */
     private static final class HomeStrollGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private static final int IDLE = 0, WALK = 1, PAUSE = 2, RETURN = 3;
         private final NpcEntity npc;
-        private int wait = 100;
-        private int stage; // 0 parado, 1 indo, 2 esperando lá, 3 voltando
-        private int timeout;
+        private int state = IDLE;
+        private int timer = 60;
+        private int legs;
+        private int sinceMove;
 
         HomeStrollGoal(NpcEntity npc) {
             this.npc = npc;
             setFlags(java.util.EnumSet.of(Flag.MOVE));
         }
 
-        private boolean playerClose() {
-            return npc.level().getNearestPlayer(npc, 3.5) != null;
-        }
-
         @Override
         public boolean canUse() {
-            if (npc.home == null) {
-                npc.home = npc.blockPosition();
-            }
-            if (playerClose()) {
-                return false;
-            }
-            long t = npc.level().getDayTime() % 24000L;
-            if (t >= 5500 && t < 12500) { // do meio-dia até o anoitecer fica no posto
-                if (stage != 3 && npc.blockPosition().distSqr(npc.home) > 2) {
-                    stage = 3;
-                    timeout = 400;
-                    npc.getNavigation().moveTo(npc.home.getX() + 0.5, npc.home.getY(), npc.home.getZ() + 0.5, 0.55);
-                }
-                return stage == 3;
-            }
-            return stage != 0 || --wait <= 0;
+            return true;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return !playerClose() && stage != 0;
+            return true;
         }
 
-        @Override
-        public void start() {
-            if (stage == 0) {
-                net.minecraft.world.phys.Vec3 t = net.minecraft.world.entity.ai.util.LandRandomPos.getPosTowards(npc, 5, 3,
-                        net.minecraft.world.phys.Vec3.atBottomCenterOf(npc.home));
-                if (t == null || t.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(npc.home)) > 36) {
-                    wait = 80;
-                    return;
+        private boolean stayTime() {
+            long t = npc.level().getDayTime() % 24000L;
+            return t >= 5500 && t < 12500;
+        }
+
+        private net.minecraft.world.phys.Vec3 homeVec() {
+            return net.minecraft.world.phys.Vec3.atBottomCenterOf(npc.home);
+        }
+
+        private boolean goTo(double x, double y, double z) {
+            sinceMove = 0;
+            return npc.getNavigation().moveTo(x, y, z, 1.0);
+        }
+
+        /** Escolhe um ponto de chão livre (4 a 14 blocos do NPC, no máximo 18 do posto) com caminho de verdade até ele. */
+        private net.minecraft.world.phys.Vec3 pickSpot() {
+            net.minecraft.world.level.Level lv = npc.level();
+            double ang = npc.random.nextDouble() * Math.PI * 2;
+            double dist = 4 + npc.random.nextDouble() * 10;
+            int x = net.minecraft.util.Mth.floor(npc.getX() + Math.cos(ang) * dist);
+            int z = net.minecraft.util.Mth.floor(npc.getZ() + Math.sin(ang) * dist);
+            int y0 = npc.blockPosition().getY();
+            for (int dy = 4; dy >= -6; dy--) {
+                net.minecraft.core.BlockPos p = new net.minecraft.core.BlockPos(x, y0 + dy, z);
+                if (lv.getBlockState(p.below()).isSolid() && lv.getBlockState(p).getCollisionShape(lv, p).isEmpty()
+                        && lv.getBlockState(p.above()).getCollisionShape(lv, p.above()).isEmpty() && lv.getFluidState(p).isEmpty()) {
+                    net.minecraft.world.phys.Vec3 t = net.minecraft.world.phys.Vec3.atBottomCenterOf(p);
+                    if (t.distanceToSqr(homeVec()) > 18 * 18) {
+                        return null;
+                    }
+                    net.minecraft.world.level.pathfinder.Path path = npc.getNavigation().createPath(p, 0);
+                    return path != null && path.canReach() ? t : null;
                 }
-                npc.getNavigation().moveTo(t.x, t.y, t.z, 0.55);
-                stage = 1;
-                timeout = 200;
             }
+            return null;
         }
 
-        @Override
-        public void stop() {
-            npc.getNavigation().stop();
-            if (stage != 0 && stage != 2) {
-                stage = 3;
+        private void goHome() {
+            net.minecraft.world.phys.Vec3 h = homeVec();
+            if (goTo(h.x, h.y, h.z)) {
+                state = RETURN;
+                timer = 900;
+            } else {
+                state = IDLE;
+                timer = 100;
             }
         }
 
         @Override
         public void tick() {
-            if (--timeout <= 0 || npc.getNavigation().isDone()) {
-                if (stage == 1) {
-                    stage = 2;
-                    timeout = 60 + npc.random.nextInt(60);
-                    npc.getNavigation().stop();
-                } else if (stage == 2) {
-                    stage = 3;
-                    timeout = 240;
-                    npc.getNavigation().moveTo(npc.home.getX() + 0.5, npc.home.getY(), npc.home.getZ() + 0.5, 0.55);
-                } else if (stage == 3) {
-                    stage = 0;
-                    wait = 200 + npc.random.nextInt(300);
+            if (npc.home == null) {
+                npc.home = npc.blockPosition();
+            }
+            if (npc.level().getNearestPlayer(npc, 2.5) != null) {
+                npc.getNavigation().stop(); // não foge de quem quer falar com ele
+                return;
+            }
+            sinceMove++;
+            boolean stay = stayTime();
+            switch (state) {
+                case IDLE -> {
+                    if (stay) {
+                        if (npc.blockPosition().distSqr(npc.home) > 3) {
+                            goHome();
+                        }
+                        return;
+                    }
+                    if (--timer <= 0) {
+                        legs = 1 + npc.random.nextInt(3);
+                        state = PAUSE; // escolhe o primeiro destino já na próxima etapa
+                        timer = 0;
+                    }
                 }
+                case WALK -> {
+                    if ((sinceMove > 10 && npc.getNavigation().isDone()) || --timer <= 0) {
+                        npc.getNavigation().stop();
+                        state = PAUSE;
+                        timer = 50 + npc.random.nextInt(120);
+                    }
+                }
+                case PAUSE -> {
+                    if (--timer > 0) {
+                        return;
+                    }
+                    if (stay || legs <= 0) {
+                        goHome();
+                        return;
+                    }
+                    int dbgNull = 0;
+                    for (int i = 0; i < 30; i++) {
+                        net.minecraft.world.phys.Vec3 t = pickSpot();
+                        if (t == null) dbgNull++;
+                        if (t != null && goTo(t.x, t.y, t.z)) {
+                            legs--;
+                            state = WALK;
+                            timer = 600;
+                            return;
+                        }
+                    }
+                    if (System.getProperty("minerp.debugnpc") != null) br.minerp.menus.MinerpMenus.LOGGER.info("npc sem destino ({} nulos) em {}", dbgNull, npc.blockPosition());
+                    goHome();
+                }
+                case RETURN -> {
+                    if (npc.blockPosition().distSqr(npc.home) <= 4 || (sinceMove > 10 && npc.getNavigation().isDone()) || --timer <= 0) {
+                        npc.getNavigation().stop();
+                        state = IDLE;
+                        timer = 100 + npc.random.nextInt(300);
+                    }
+                }
+                default -> state = IDLE;
             }
         }
-    }
-
-    public NpcEntity(EntityType<? extends PathfinderMob> type, Level level) {
-        super(type, level);
-        setPersistenceRequired();
-        setSilent(true);
     }
 
     @Override
@@ -231,6 +289,9 @@ public class NpcEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide && System.getProperty("minerp.debugnpc") != null && tickCount % 100 == 0) {
+            br.minerp.menus.MinerpMenus.LOGGER.info("npc pos {} {}", blockPosition(), getNavigation().isDone());
+        }
         if (level() instanceof ServerLevel sl) {
             Player near = level().getNearestPlayer(this, 6.0);
             if (near != null && getNavigation().isDone()) {

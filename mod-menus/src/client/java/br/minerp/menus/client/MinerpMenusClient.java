@@ -74,16 +74,30 @@ public class MinerpMenusClient implements ClientModInitializer {
         }
         String dbgAnim = System.getProperty("minerp.debuganim");
         if (dbgAnim != null) {
-            net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(c -> {
-                if (c.player != null && c.player.tickCount % 80 == 60) {
+            final int shotAt = Integer.getInteger("minerp.debugshot", 10);
+            final int[] tk = {0};
+            ClientTickEvents.END_CLIENT_TICK.register(c -> {
+                if (c.player == null) {
+                    return;
+                }
+                tk[0]++;
+                if (tk[0] == 60) {
+                    c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                }
+                if (tk[0] == 100) {
                     boolean ok = PAL && PalAnim.play(c.player.getUUID(), dbgAnim);
                     br.minerp.menus.MinerpMenus.LOGGER.info("debuganim {} -> {}", dbgAnim, ok);
                 }
+                if (tk[0] == 100 + shotAt) {
+                    Screenshot.grab(c.gameDirectory, c.getMainRenderTarget(), x -> {
+                    });
+                }
+                if (tk[0] == 140) {
+                    c.stop();
+                }
             });
         }
-        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("skinlayers3d")) {
-            net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(ctx -> Sl3dCompat.applyAll(Minecraft.getInstance()));
-        }
+
         ClientPlayNetworking.registerGlobalReceiver(br.minerp.menus.AnimPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
                     boolean ok = false;
@@ -190,7 +204,7 @@ public class MinerpMenusClient implements ClientModInitializer {
                 } else if (ticks[0] == 200) {
                     Screenshot.grab(client.gameDirectory, client.getMainRenderTarget(), c -> {
                     });
-                } else if (ticks[0] == 260) {
+                } else if (ticks[0] == Integer.getInteger("minerp.debugstop", 260)) {
                     client.stop();
                 }
             });

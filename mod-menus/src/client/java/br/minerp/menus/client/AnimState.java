@@ -61,6 +61,10 @@ public final class AnimState {
         part.zRot = Mth.lerp(w, part.zRot, z);
     }
 
+    public static boolean playing(UUID id) {
+        return PLAYING.containsKey(id);
+    }
+
     /** 0..1: clarão do cromo enquanto a habilidade toca (some em ~1s). */
     public static float flash(UUID id) {
         Play pl = PLAYING.get(id);

@@ -42,12 +42,21 @@ public final class SkinPatches {
     /** Aplica as peças (ordem de PartsState.KEYS: head, brain, torso, heart, arms, legs). */
     public static void apply(NativeImage img, int[] lv, int[] st) {
         SkinPatches p = new SkinPatches(img);
-        if (LAYERS3D) { // a camada externa original viraria bloquinhos por cima das peças (inclusive nas costas)
-            if (lv[2] > 0) p.clear(16, 32, 24, 16);
+        boolean head = lv[0] > 0 || lv[1] > 0, torso = lv[2] > 0 || lv[3] > 0;
+        if (LAYERS3D) { // a camada 2 original (cabelo, jaqueta, mangas, calça) dá lugar às placas em relevo
+            if (head) p.clear(32, 0, 32, 16);
+            if (torso) p.clear(16, 32, 24, 16);
             if (lv[4] > 0) { p.clear(40, 32, 16, 16); p.clear(48, 48, 16, 16); }
             if (lv[5] > 0) { p.clear(0, 32, 16, 16); p.clear(0, 48, 16, 16); }
         }
+        int[] before = LAYERS3D ? img.getPixelsRGBA() : null;
         p.paintAll(lv, st);
+        if (LAYERS3D) { // o que foi pintado na camada base também vai para a camada 2: o Skin Layers 3D extruda em 3D
+            if (head) p.lift(before, 0, 0, 32, 16, 32, 0);
+            if (torso) p.lift(before, 16, 16, 24, 16, 0, 16);
+            if (lv[4] > 0) { p.lift(before, 40, 16, 16, 16, 0, 16); p.lift(before, 32, 48, 16, 16, 16, 0); }
+            if (lv[5] > 0) { p.lift(before, 0, 16, 16, 16, 0, 16); p.lift(before, 16, 48, 16, 16, -16, 0); }
+        }
     }
 
     private void paintAll(int[] lv, int[] st) {
@@ -370,6 +379,25 @@ public final class SkinPatches {
     }
 
     private static final boolean LAYERS3D = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("skinlayers3d");
+
+    /** Copia, para a camada 2 (deslocada em dx,dy), os pixels do retângulo base que as peças mudaram. */
+    private void lift(int[] before, int x, int y, int w, int h, int dx, int dy) {
+        int W = img.getWidth();
+        for (int j = y * s; j < (y + h) * s; j++) {
+            for (int i = x * s; i < (x + w) * s; i++) {
+                if (!inside(i, j)) {
+                    continue;
+                }
+                int now = img.getPixelRGBA(i, j);
+                if (now != before[j * W + i] && alpha(now) > 0) {
+                    int ox2 = i + dx * s, oy2 = j + dy * s;
+                    if (inside(ox2, oy2)) {
+                        img.setPixelRGBA(ox2, oy2, now);
+                    }
+                }
+            }
+        }
+    }
 
     private void clear(int x, int y, int w, int h) {
         for (int j = y * s; j < (y + h) * s; j++) {
