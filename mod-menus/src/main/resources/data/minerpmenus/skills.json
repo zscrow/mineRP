@@ -1,0 +1,128 @@
+{
+ "sonar": {
+  "slot": "head",
+  "name": "Sonar de Vapor",
+  "cd": 25,
+  "icon": "head_4",
+  "master": false
+ },
+ "visor": {
+  "slot": "head",
+  "name": "Visor de Caça",
+  "cd": 60,
+  "icon": "head_9",
+  "master": false
+ },
+ "olho": {
+  "slot": "head",
+  "name": "Pulso Cegante",
+  "cd": 90,
+  "icon": "head_16",
+  "master": true
+ },
+ "foco": {
+  "slot": "brain",
+  "name": "Foco Mecânico",
+  "cd": 40,
+  "icon": "brain_4",
+  "master": false
+ },
+ "conhecimento": {
+  "slot": "brain",
+  "name": "Descarga de Conhecimento",
+  "cd": 60,
+  "icon": "brain_9",
+  "master": false
+ },
+ "overclock": {
+  "slot": "brain",
+  "name": "Overclock",
+  "cd": 120,
+  "icon": "brain_16",
+  "master": true
+ },
+ "jato": {
+  "slot": "arms",
+  "name": "Jato de Ar Quente",
+  "cd": 8,
+  "icon": "arms_4",
+  "master": false
+ },
+ "lanca": {
+  "slot": "arms",
+  "name": "Lança de Vapor",
+  "cd": 12,
+  "icon": "arms_9",
+  "master": false
+ },
+ "onda": {
+  "slot": "arms",
+  "name": "Onda do Colosso",
+  "cd": 30,
+  "icon": "arms_16",
+  "master": true
+ },
+ "pistao": {
+  "slot": "legs",
+  "name": "Salto a Pistão",
+  "cd": 6,
+  "icon": "legs_4",
+  "master": false
+ },
+ "arrancada": {
+  "slot": "legs",
+  "name": "Arrancada",
+  "cd": 10,
+  "icon": "legs_9",
+  "master": false
+ },
+ "locomotiva": {
+  "slot": "legs",
+  "name": "Locomotiva",
+  "cd": 60,
+  "icon": "legs_16",
+  "master": true
+ },
+ "barreira": {
+  "slot": "torso",
+  "name": "Barreira de Vapor",
+  "cd": 30,
+  "icon": "torso_4",
+  "master": false
+ },
+ "propulsor": {
+  "slot": "torso",
+  "name": "Propulsor a Vapor",
+  "cd": 40,
+  "icon": "torso_9",
+  "master": false
+ },
+ "tesla": {
+  "slot": "torso",
+  "name": "Barreira Tesla",
+  "cd": 60,
+  "icon": "torso_16",
+  "master": true
+ },
+ "reanimar": {
+  "slot": "heart",
+  "name": "Descarga Vital",
+  "cd": 45,
+  "icon": "heart_4",
+  "master": false
+ },
+ "pulso": {
+  "slot": "heart",
+  "name": "Pulso de Vapor",
+  "cd": 50,
+  "icon": "heart_9",
+  "master": false
+ },
+ "folego": {
+  "slot": "heart",
+  "name": "Segundo Fôlego",
+  "cd": 300,
+  "icon": "heart_16",
+  "master": true
+ }
+}

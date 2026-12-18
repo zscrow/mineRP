@@ -1,0 +1,732 @@
+# GERADO por mod-menus/tools/gerar_menus.js a partir de tools/mods_data.js - NÃO EDITE À MÃO.
+
+on load:
+    delete {modn::*}
+    set {modn::ids::*} to "head_1" and "head_2" and "head_3" and "head_4" and "head_5" and "head_6" and "head_7" and "head_8" and "head_9" and "head_10" and "head_11" and "head_12" and "head_13" and "head_14" and "head_15" and "head_16" and "brain_1" and "brain_2" and "brain_3" and "brain_4" and "brain_5" and "brain_6" and "brain_7" and "brain_8" and "brain_9" and "brain_10" and "brain_11" and "brain_12" and "brain_13" and "brain_14" and "brain_15" and "brain_16" and "arms_1" and "arms_2" and "arms_3" and "arms_4" and "arms_5" and "arms_6" and "arms_7" and "arms_8" and "arms_9" and "arms_10" and "arms_11" and "arms_12" and "arms_13" and "arms_14" and "arms_15" and "arms_16" and "legs_1" and "legs_2" and "legs_3" and "legs_4" and "legs_5" and "legs_6" and "legs_7" and "legs_8" and "legs_9" and "legs_10" and "legs_11" and "legs_12" and "legs_13" and "legs_14" and "legs_15" and "legs_16" and "torso_1" and "torso_2" and "torso_3" and "torso_4" and "torso_5" and "torso_6" and "torso_7" and "torso_8" and "torso_9" and "torso_10" and "torso_11" and "torso_12" and "torso_13" and "torso_14" and "torso_15" and "torso_16" and "heart_1" and "heart_2" and "heart_3" and "heart_4" and "heart_5" and "heart_6" and "heart_7" and "heart_8" and "heart_9" and "heart_10" and "heart_11" and "heart_12" and "heart_13" and "heart_14" and "heart_15" and "heart_16"
+    set {modn::head_1::slot} to "head"
+    set {modn::head_1::name} to "Visor noturno"
+    set {modn::head_1::cost} to 1
+    set {modn::head_1::look} to 1
+    set {modn::head_1::type} to "p"
+    set {modn::head_1::nb::*} to "hub" and "head_2" and "head_3"
+    set {modn::head_1::fx::nv} to 1
+    set {modn::head_2::slot} to "head"
+    set {modn::head_2::name} to "Lente submarina"
+    set {modn::head_2::cost} to 1
+    set {modn::head_2::look} to 1
+    set {modn::head_2::type} to "p"
+    set {modn::head_2::nb::*} to "head_1" and "head_4" and "head_5"
+    set {modn::head_2::fx::wb} to 1
+    set {modn::head_3::slot} to "head"
+    set {modn::head_3::name} to "Placa frontal"
+    set {modn::head_3::cost} to 1
+    set {modn::head_3::look} to 1
+    set {modn::head_3::type} to "p"
+    set {modn::head_3::nb::*} to "head_1" and "head_5" and "head_6"
+    set {modn::head_3::fx::proj} to 0.08
+    set {modn::head_4::slot} to "head"
+    set {modn::head_4::name} to "Sonar de Vapor"
+    set {modn::head_4::cost} to 2
+    set {modn::head_4::look} to 2
+    set {modn::head_4::type} to "a"
+    set {modn::head_4::act} to "sonar"
+    set {modn::head_4::nb::*} to "head_2" and "head_7" and "head_8"
+    set {modn::head_5::slot} to "head"
+    set {modn::head_5::name} to "Sensor térmico"
+    set {modn::head_5::cost} to 2
+    set {modn::head_5::look} to 2
+    set {modn::head_5::type} to "p"
+    set {modn::head_5::nb::*} to "head_2" and "head_3" and "head_8" and "head_9"
+    set {modn::head_5::fx::fire} to 1
+    set {modn::head_6::slot} to "head"
+    set {modn::head_6::name} to "Elmo leve"
+    set {modn::head_6::cost} to 2
+    set {modn::head_6::look} to 2
+    set {modn::head_6::type} to "p"
+    set {modn::head_6::nb::*} to "head_3" and "head_9" and "head_10"
+    set {modn::head_6::fx::proj} to 0.12
+    set {modn::head_7::slot} to "head"
+    set {modn::head_7::name} to "Respirador de latão"
+    set {modn::head_7::cost} to 3
+    set {modn::head_7::look} to 3
+    set {modn::head_7::type} to "p"
+    set {modn::head_7::nb::*} to "head_4" and "head_11"
+    set {modn::head_7::fx::wb} to 1
+    set {modn::head_7::fx::proj} to 0.08
+    set {modn::head_8::slot} to "head"
+    set {modn::head_8::name} to "Visor de combate"
+    set {modn::head_8::cost} to 3
+    set {modn::head_8::look} to 3
+    set {modn::head_8::type} to "p"
+    set {modn::head_8::nb::*} to "head_4" and "head_5" and "head_11" and "head_12"
+    set {modn::head_8::fx::nv} to 1
+    set {modn::head_8::fx::proj} to 0.1
+    set {modn::head_9::slot} to "head"
+    set {modn::head_9::name} to "Visor de Caça"
+    set {modn::head_9::cost} to 3
+    set {modn::head_9::look} to 3
+    set {modn::head_9::type} to "a"
+    set {modn::head_9::act} to "visor"
+    set {modn::head_9::nb::*} to "head_5" and "head_6" and "head_12" and "head_13"
+    set {modn::head_10::slot} to "head"
+    set {modn::head_10::name} to "Elmo reforçado"
+    set {modn::head_10::cost} to 3
+    set {modn::head_10::look} to 3
+    set {modn::head_10::type} to "p"
+    set {modn::head_10::nb::*} to "head_6" and "head_13"
+    set {modn::head_10::fx::proj} to 0.22
+    set {modn::head_11::slot} to "head"
+    set {modn::head_11::name} to "Cabeça de mergulhador"
+    set {modn::head_11::cost} to 4
+    set {modn::head_11::look} to 4
+    set {modn::head_11::type} to "p"
+    set {modn::head_11::nb::*} to "head_7" and "head_8" and "head_14"
+    set {modn::head_11::fx::nv} to 1
+    set {modn::head_11::fx::wb} to 1
+    set {modn::head_11::fx::fire} to 1
+    set {modn::head_12::slot} to "head"
+    set {modn::head_12::name} to "Cabeça blindada"
+    set {modn::head_12::cost} to 4
+    set {modn::head_12::look} to 4
+    set {modn::head_12::type} to "p"
+    set {modn::head_12::nb::*} to "head_8" and "head_9" and "head_14" and "head_15"
+    set {modn::head_12::fx::proj} to 0.3
+    set {modn::head_12::fx::red} to 0.05
+    set {modn::head_13::slot} to "head"
+    set {modn::head_13::name} to "Capacete de caldeira"
+    set {modn::head_13::cost} to 4
+    set {modn::head_13::look} to 4
+    set {modn::head_13::type} to "p"
+    set {modn::head_13::nb::*} to "head_9" and "head_10" and "head_15"
+    set {modn::head_13::fx::proj} to 0.25
+    set {modn::head_13::fx::fire} to 1
+    set {modn::head_13::fx::red} to 0.05
+    set {modn::head_14::slot} to "head"
+    set {modn::head_14::name} to "Crânio de aço fundido"
+    set {modn::head_14::cost} to 6
+    set {modn::head_14::look} to 5
+    set {modn::head_14::type} to "p"
+    set {modn::head_14::nb::*} to "head_11" and "head_12" and "head_16"
+    set {modn::head_14::fx::proj} to 0.4
+    set {modn::head_14::fx::red} to 0.1
+    set {modn::head_14::fx::nv} to 1
+    set {modn::head_15::slot} to "head"
+    set {modn::head_15::name} to "Cabeça do Autômato"
+    set {modn::head_15::cost} to 6
+    set {modn::head_15::look} to 5
+    set {modn::head_15::type} to "p"
+    set {modn::head_15::nb::*} to "head_12" and "head_13" and "head_16"
+    set {modn::head_15::fx::proj} to 0.35
+    set {modn::head_15::fx::red} to 0.1
+    set {modn::head_15::fx::nv} to 1
+    set {modn::head_15::fx::wb} to 1
+    set {modn::head_15::fx::fire} to 1
+    set {modn::head_16::slot} to "head"
+    set {modn::head_16::name} to "Pulso Cegante"
+    set {modn::head_16::cost} to 10
+    set {modn::head_16::look} to 5
+    set {modn::head_16::type} to "a"
+    set {modn::head_16::act} to "olho"
+    set {modn::head_16::nb::*} to "head_14" and "head_15"
+    set {modn::brain_1::slot} to "brain"
+    set {modn::brain_1::name} to "Processador básico"
+    set {modn::brain_1::cost} to 1
+    set {modn::brain_1::look} to 1
+    set {modn::brain_1::type} to "p"
+    set {modn::brain_1::nb::*} to "hub" and "brain_2" and "brain_3"
+    set {modn::brain_1::fx::xp} to 0.08
+    set {modn::brain_2::slot} to "brain"
+    set {modn::brain_2::name} to "Memória expandida"
+    set {modn::brain_2::cost} to 1
+    set {modn::brain_2::look} to 1
+    set {modn::brain_2::type} to "p"
+    set {modn::brain_2::nb::*} to "brain_1" and "brain_4" and "brain_5"
+    set {modn::brain_2::fx::xp} to 0.14
+    set {modn::brain_3::slot} to "brain"
+    set {modn::brain_3::name} to "Reflexos"
+    set {modn::brain_3::cost} to 1
+    set {modn::brain_3::look} to 1
+    set {modn::brain_3::type} to "p"
+    set {modn::brain_3::nb::*} to "brain_1" and "brain_5" and "brain_6"
+    set {modn::brain_3::fx::speed} to 0.04
+    set {modn::brain_4::slot} to "brain"
+    set {modn::brain_4::name} to "Foco Mecânico"
+    set {modn::brain_4::cost} to 2
+    set {modn::brain_4::look} to 2
+    set {modn::brain_4::type} to "a"
+    set {modn::brain_4::act} to "foco"
+    set {modn::brain_4::nb::*} to "brain_2" and "brain_7" and "brain_8"
+    set {modn::brain_5::slot} to "brain"
+    set {modn::brain_5::name} to "Cálculo rápido"
+    set {modn::brain_5::cost} to 2
+    set {modn::brain_5::look} to 2
+    set {modn::brain_5::type} to "p"
+    set {modn::brain_5::nb::*} to "brain_2" and "brain_3" and "brain_8" and "brain_9"
+    set {modn::brain_5::fx::xp} to 0.12
+    set {modn::brain_5::fx::speed} to 0.04
+    set {modn::brain_6::slot} to "brain"
+    set {modn::brain_6::name} to "Reflexos aprimorados"
+    set {modn::brain_6::cost} to 2
+    set {modn::brain_6::look} to 2
+    set {modn::brain_6::type} to "p"
+    set {modn::brain_6::nb::*} to "brain_3" and "brain_9" and "brain_10"
+    set {modn::brain_6::fx::speed} to 0.08
+    set {modn::brain_7::slot} to "brain"
+    set {modn::brain_7::name} to "Banco de dados"
+    set {modn::brain_7::cost} to 3
+    set {modn::brain_7::look} to 3
+    set {modn::brain_7::type} to "p"
+    set {modn::brain_7::nb::*} to "brain_4" and "brain_11"
+    set {modn::brain_7::fx::xp} to 0.28
+    set {modn::brain_8::slot} to "brain"
+    set {modn::brain_8::name} to "Lógica tática"
+    set {modn::brain_8::cost} to 3
+    set {modn::brain_8::look} to 3
+    set {modn::brain_8::type} to "p"
+    set {modn::brain_8::nb::*} to "brain_4" and "brain_5" and "brain_11" and "brain_12"
+    set {modn::brain_8::fx::xp} to 0.16
+    set {modn::brain_8::fx::haste} to 1
+    set {modn::brain_9::slot} to "brain"
+    set {modn::brain_9::name} to "Descarga de Conhecimento"
+    set {modn::brain_9::cost} to 3
+    set {modn::brain_9::look} to 3
+    set {modn::brain_9::type} to "a"
+    set {modn::brain_9::act} to "conhecimento"
+    set {modn::brain_9::nb::*} to "brain_5" and "brain_6" and "brain_12" and "brain_13"
+    set {modn::brain_10::slot} to "brain"
+    set {modn::brain_10::name} to "Instinto de caça"
+    set {modn::brain_10::cost} to 3
+    set {modn::brain_10::look} to 3
+    set {modn::brain_10::type} to "p"
+    set {modn::brain_10::nb::*} to "brain_6" and "brain_13"
+    set {modn::brain_10::fx::speed} to 0.1
+    set {modn::brain_10::fx::dmg} to 0.05
+    set {modn::brain_11::slot} to "brain"
+    set {modn::brain_11::name} to "Mente analítica"
+    set {modn::brain_11::cost} to 4
+    set {modn::brain_11::look} to 4
+    set {modn::brain_11::type} to "p"
+    set {modn::brain_11::nb::*} to "brain_7" and "brain_8" and "brain_14"
+    set {modn::brain_11::fx::xp} to 0.38
+    set {modn::brain_12::slot} to "brain"
+    set {modn::brain_12::name} to "Processador paralelo"
+    set {modn::brain_12::cost} to 4
+    set {modn::brain_12::look} to 4
+    set {modn::brain_12::type} to "p"
+    set {modn::brain_12::nb::*} to "brain_8" and "brain_9" and "brain_14" and "brain_15"
+    set {modn::brain_12::fx::xp} to 0.28
+    set {modn::brain_12::fx::speed} to 0.06
+    set {modn::brain_12::fx::haste} to 1
+    set {modn::brain_13::slot} to "brain"
+    set {modn::brain_13::name} to "Neuro-reflexo"
+    set {modn::brain_13::cost} to 4
+    set {modn::brain_13::look} to 4
+    set {modn::brain_13::type} to "p"
+    set {modn::brain_13::nb::*} to "brain_9" and "brain_10" and "brain_15"
+    set {modn::brain_13::fx::speed} to 0.12
+    set {modn::brain_13::fx::dmg} to 0.1
+    set {modn::brain_14::slot} to "brain"
+    set {modn::brain_14::name} to "Cérebro mecânico"
+    set {modn::brain_14::cost} to 6
+    set {modn::brain_14::look} to 5
+    set {modn::brain_14::type} to "p"
+    set {modn::brain_14::nb::*} to "brain_11" and "brain_12" and "brain_16"
+    set {modn::brain_14::fx::xp} to 0.5
+    set {modn::brain_14::fx::speed} to 0.08
+    set {modn::brain_15::slot} to "brain"
+    set {modn::brain_15::name} to "Mente Mestra"
+    set {modn::brain_15::cost} to 6
+    set {modn::brain_15::look} to 5
+    set {modn::brain_15::type} to "p"
+    set {modn::brain_15::nb::*} to "brain_12" and "brain_13" and "brain_16"
+    set {modn::brain_15::fx::xp} to 0.6
+    set {modn::brain_15::fx::speed} to 0.1
+    set {modn::brain_15::fx::haste} to 1
+    set {modn::brain_15::fx::dmg} to 0.08
+    set {modn::brain_16::slot} to "brain"
+    set {modn::brain_16::name} to "Overclock"
+    set {modn::brain_16::cost} to 10
+    set {modn::brain_16::look} to 5
+    set {modn::brain_16::type} to "a"
+    set {modn::brain_16::act} to "overclock"
+    set {modn::brain_16::nb::*} to "brain_14" and "brain_15"
+    set {modn::arms_1::slot} to "arms"
+    set {modn::arms_1::name} to "Pulso reforçado"
+    set {modn::arms_1::cost} to 1
+    set {modn::arms_1::look} to 1
+    set {modn::arms_1::type} to "p"
+    set {modn::arms_1::nb::*} to "hub" and "arms_2" and "arms_3"
+    set {modn::arms_1::fx::dmg} to 0.06
+    set {modn::arms_2::slot} to "arms"
+    set {modn::arms_2::name} to "Servo-cotovelo"
+    set {modn::arms_2::cost} to 1
+    set {modn::arms_2::look} to 1
+    set {modn::arms_2::type} to "p"
+    set {modn::arms_2::nb::*} to "arms_1" and "arms_4" and "arms_5"
+    set {modn::arms_2::fx::dmg} to 0.1
+    set {modn::arms_3::slot} to "arms"
+    set {modn::arms_3::name} to "Garra de mineração"
+    set {modn::arms_3::cost} to 1
+    set {modn::arms_3::look} to 1
+    set {modn::arms_3::type} to "p"
+    set {modn::arms_3::nb::*} to "arms_1" and "arms_5" and "arms_6"
+    set {modn::arms_3::fx::haste} to 1
+    set {modn::arms_4::slot} to "arms"
+    set {modn::arms_4::name} to "Jato de Ar Quente"
+    set {modn::arms_4::cost} to 2
+    set {modn::arms_4::look} to 2
+    set {modn::arms_4::type} to "a"
+    set {modn::arms_4::act} to "jato"
+    set {modn::arms_4::nb::*} to "arms_2" and "arms_7" and "arms_8"
+    set {modn::arms_5::slot} to "arms"
+    set {modn::arms_5::name} to "Luvas de ferro"
+    set {modn::arms_5::cost} to 2
+    set {modn::arms_5::look} to 2
+    set {modn::arms_5::type} to "p"
+    set {modn::arms_5::nb::*} to "arms_2" and "arms_3" and "arms_8" and "arms_9"
+    set {modn::arms_5::fx::dmg} to 0.08
+    set {modn::arms_5::fx::red} to 0.03
+    set {modn::arms_6::slot} to "arms"
+    set {modn::arms_6::name} to "Broca portátil"
+    set {modn::arms_6::cost} to 2
+    set {modn::arms_6::look} to 2
+    set {modn::arms_6::type} to "p"
+    set {modn::arms_6::nb::*} to "arms_3" and "arms_9" and "arms_10"
+    set {modn::arms_6::fx::haste} to 1
+    set {modn::arms_6::fx::dmg} to 0.06
+    set {modn::arms_7::slot} to "arms"
+    set {modn::arms_7::name} to "Pistão de impacto"
+    set {modn::arms_7::cost} to 3
+    set {modn::arms_7::look} to 3
+    set {modn::arms_7::type} to "p"
+    set {modn::arms_7::nb::*} to "arms_4" and "arms_11"
+    set {modn::arms_7::fx::dmg} to 0.22
+    set {modn::arms_8::slot} to "arms"
+    set {modn::arms_8::name} to "Lâmina retrátil"
+    set {modn::arms_8::cost} to 3
+    set {modn::arms_8::look} to 3
+    set {modn::arms_8::type} to "p"
+    set {modn::arms_8::nb::*} to "arms_4" and "arms_5" and "arms_11" and "arms_12"
+    set {modn::arms_8::fx::dmg} to 0.18
+    set {modn::arms_8::fx::haste} to 1
+    set {modn::arms_9::slot} to "arms"
+    set {modn::arms_9::name} to "Lança de Vapor"
+    set {modn::arms_9::cost} to 3
+    set {modn::arms_9::look} to 3
+    set {modn::arms_9::type} to "a"
+    set {modn::arms_9::act} to "lanca"
+    set {modn::arms_9::nb::*} to "arms_5" and "arms_6" and "arms_12" and "arms_13"
+    set {modn::arms_10::slot} to "arms"
+    set {modn::arms_10::name} to "Picareta a vapor"
+    set {modn::arms_10::cost} to 3
+    set {modn::arms_10::look} to 3
+    set {modn::arms_10::type} to "p"
+    set {modn::arms_10::nb::*} to "arms_6" and "arms_13"
+    set {modn::arms_10::fx::haste} to 2
+    set {modn::arms_11::slot} to "arms"
+    set {modn::arms_11::name} to "Braço de guerra"
+    set {modn::arms_11::cost} to 4
+    set {modn::arms_11::look} to 4
+    set {modn::arms_11::type} to "p"
+    set {modn::arms_11::nb::*} to "arms_7" and "arms_8" and "arms_14"
+    set {modn::arms_11::fx::dmg} to 0.3
+    set {modn::arms_11::fx::haste} to 1
+    set {modn::arms_12::slot} to "arms"
+    set {modn::arms_12::name} to "Manoplas de caldeira"
+    set {modn::arms_12::cost} to 4
+    set {modn::arms_12::look} to 4
+    set {modn::arms_12::type} to "p"
+    set {modn::arms_12::nb::*} to "arms_8" and "arms_9" and "arms_14" and "arms_15"
+    set {modn::arms_12::fx::dmg} to 0.24
+    set {modn::arms_12::fx::red} to 0.08
+    set {modn::arms_13::slot} to "arms"
+    set {modn::arms_13::name} to "Escavadeira"
+    set {modn::arms_13::cost} to 4
+    set {modn::arms_13::look} to 4
+    set {modn::arms_13::type} to "p"
+    set {modn::arms_13::nb::*} to "arms_9" and "arms_10" and "arms_15"
+    set {modn::arms_13::fx::haste} to 2
+    set {modn::arms_13::fx::dmg} to 0.15
+    set {modn::arms_14::slot} to "arms"
+    set {modn::arms_14::name} to "Braço de pistão"
+    set {modn::arms_14::cost} to 6
+    set {modn::arms_14::look} to 5
+    set {modn::arms_14::type} to "p"
+    set {modn::arms_14::nb::*} to "arms_11" and "arms_12" and "arms_16"
+    set {modn::arms_14::fx::dmg} to 0.42
+    set {modn::arms_14::fx::haste} to 2
+    set {modn::arms_15::slot} to "arms"
+    set {modn::arms_15::name} to "Punho do Colosso"
+    set {modn::arms_15::cost} to 6
+    set {modn::arms_15::look} to 5
+    set {modn::arms_15::type} to "p"
+    set {modn::arms_15::nb::*} to "arms_12" and "arms_13" and "arms_16"
+    set {modn::arms_15::fx::dmg} to 0.5
+    set {modn::arms_15::fx::haste} to 2
+    set {modn::arms_15::fx::red} to 0.1
+    set {modn::arms_16::slot} to "arms"
+    set {modn::arms_16::name} to "Onda do Colosso"
+    set {modn::arms_16::cost} to 10
+    set {modn::arms_16::look} to 5
+    set {modn::arms_16::type} to "a"
+    set {modn::arms_16::act} to "onda"
+    set {modn::arms_16::nb::*} to "arms_14" and "arms_15"
+    set {modn::legs_1::slot} to "legs"
+    set {modn::legs_1::name} to "Molas no tornozelo"
+    set {modn::legs_1::cost} to 1
+    set {modn::legs_1::look} to 1
+    set {modn::legs_1::type} to "p"
+    set {modn::legs_1::nb::*} to "hub" and "legs_2" and "legs_3"
+    set {modn::legs_1::fx::jump} to 1
+    set {modn::legs_2::slot} to "legs"
+    set {modn::legs_2::name} to "Joelhos de pistão"
+    set {modn::legs_2::cost} to 1
+    set {modn::legs_2::look} to 1
+    set {modn::legs_2::type} to "p"
+    set {modn::legs_2::nb::*} to "legs_1" and "legs_4" and "legs_5"
+    set {modn::legs_2::fx::speed} to 0.06
+    set {modn::legs_3::slot} to "legs"
+    set {modn::legs_3::name} to "Amortecedores"
+    set {modn::legs_3::cost} to 1
+    set {modn::legs_3::look} to 1
+    set {modn::legs_3::type} to "p"
+    set {modn::legs_3::nb::*} to "legs_1" and "legs_5" and "legs_6"
+    set {modn::legs_3::fx::fall} to 0.4
+    set {modn::legs_4::slot} to "legs"
+    set {modn::legs_4::name} to "Salto a Pistão"
+    set {modn::legs_4::cost} to 2
+    set {modn::legs_4::look} to 2
+    set {modn::legs_4::type} to "a"
+    set {modn::legs_4::act} to "pistao"
+    set {modn::legs_4::nb::*} to "legs_2" and "legs_7" and "legs_8"
+    set {modn::legs_5::slot} to "legs"
+    set {modn::legs_5::name} to "Coxas turbinadas"
+    set {modn::legs_5::cost} to 2
+    set {modn::legs_5::look} to 2
+    set {modn::legs_5::type} to "p"
+    set {modn::legs_5::nb::*} to "legs_2" and "legs_3" and "legs_8" and "legs_9"
+    set {modn::legs_5::fx::speed} to 0.1
+    set {modn::legs_6::slot} to "legs"
+    set {modn::legs_6::name} to "Botas de borracha"
+    set {modn::legs_6::cost} to 2
+    set {modn::legs_6::look} to 2
+    set {modn::legs_6::type} to "p"
+    set {modn::legs_6::nb::*} to "legs_3" and "legs_9" and "legs_10"
+    set {modn::legs_6::fx::fall} to 0.6
+    set {modn::legs_7::slot} to "legs"
+    set {modn::legs_7::name} to "Pernas de salto"
+    set {modn::legs_7::cost} to 3
+    set {modn::legs_7::look} to 3
+    set {modn::legs_7::type} to "p"
+    set {modn::legs_7::nb::*} to "legs_4" and "legs_11"
+    set {modn::legs_7::fx::jump} to 2
+    set {modn::legs_7::fx::fall} to 0.5
+    set {modn::legs_8::slot} to "legs"
+    set {modn::legs_8::name} to "Pernas de corrida"
+    set {modn::legs_8::cost} to 3
+    set {modn::legs_8::look} to 3
+    set {modn::legs_8::type} to "p"
+    set {modn::legs_8::nb::*} to "legs_4" and "legs_5" and "legs_11" and "legs_12"
+    set {modn::legs_8::fx::speed} to 0.15
+    set {modn::legs_8::fx::fall} to 0.3
+    set {modn::legs_9::slot} to "legs"
+    set {modn::legs_9::name} to "Arrancada"
+    set {modn::legs_9::cost} to 3
+    set {modn::legs_9::look} to 3
+    set {modn::legs_9::type} to "a"
+    set {modn::legs_9::act} to "arrancada"
+    set {modn::legs_9::nb::*} to "legs_5" and "legs_6" and "legs_12" and "legs_13"
+    set {modn::legs_10::slot} to "legs"
+    set {modn::legs_10::name} to "Suspensão total"
+    set {modn::legs_10::cost} to 3
+    set {modn::legs_10::look} to 3
+    set {modn::legs_10::type} to "p"
+    set {modn::legs_10::nb::*} to "legs_6" and "legs_13"
+    set {modn::legs_10::fx::fall} to 1
+    set {modn::legs_11::slot} to "legs"
+    set {modn::legs_11::name} to "Pistões duplos"
+    set {modn::legs_11::cost} to 4
+    set {modn::legs_11::look} to 4
+    set {modn::legs_11::type} to "p"
+    set {modn::legs_11::nb::*} to "legs_7" and "legs_8" and "legs_14"
+    set {modn::legs_11::fx::jump} to 3
+    set {modn::legs_11::fx::fall} to 0.6
+    set {modn::legs_12::slot} to "legs"
+    set {modn::legs_12::name} to "Sprint a vapor"
+    set {modn::legs_12::cost} to 4
+    set {modn::legs_12::look} to 4
+    set {modn::legs_12::type} to "p"
+    set {modn::legs_12::nb::*} to "legs_8" and "legs_9" and "legs_14" and "legs_15"
+    set {modn::legs_12::fx::speed} to 0.22
+    set {modn::legs_12::fx::jump} to 1
+    set {modn::legs_13::slot} to "legs"
+    set {modn::legs_13::name} to "Pernas de aço"
+    set {modn::legs_13::cost} to 4
+    set {modn::legs_13::look} to 4
+    set {modn::legs_13::type} to "p"
+    set {modn::legs_13::nb::*} to "legs_9" and "legs_10" and "legs_15"
+    set {modn::legs_13::fx::speed} to 0.15
+    set {modn::legs_13::fx::fall} to 1
+    set {modn::legs_14::slot} to "legs"
+    set {modn::legs_14::name} to "Pernas de vapor"
+    set {modn::legs_14::cost} to 6
+    set {modn::legs_14::look} to 5
+    set {modn::legs_14::type} to "p"
+    set {modn::legs_14::nb::*} to "legs_11" and "legs_12" and "legs_16"
+    set {modn::legs_14::fx::jump} to 3
+    set {modn::legs_14::fx::speed} to 0.25
+    set {modn::legs_14::fx::fall} to 1
+    set {modn::legs_15::slot} to "legs"
+    set {modn::legs_15::name} to "Locomotiva"
+    set {modn::legs_15::cost} to 6
+    set {modn::legs_15::look} to 5
+    set {modn::legs_15::type} to "p"
+    set {modn::legs_15::nb::*} to "legs_12" and "legs_13" and "legs_16"
+    set {modn::legs_15::fx::jump} to 3
+    set {modn::legs_15::fx::speed} to 0.32
+    set {modn::legs_15::fx::fall} to 1
+    set {modn::legs_15::fx::red} to 0.05
+    set {modn::legs_16::slot} to "legs"
+    set {modn::legs_16::name} to "Locomotiva"
+    set {modn::legs_16::cost} to 10
+    set {modn::legs_16::look} to 5
+    set {modn::legs_16::type} to "a"
+    set {modn::legs_16::act} to "locomotiva"
+    set {modn::legs_16::nb::*} to "legs_14" and "legs_15"
+    set {modn::torso_1::slot} to "torso"
+    set {modn::torso_1::name} to "Placa peitoral"
+    set {modn::torso_1::cost} to 1
+    set {modn::torso_1::look} to 1
+    set {modn::torso_1::type} to "p"
+    set {modn::torso_1::nb::*} to "hub" and "torso_2" and "torso_3"
+    set {modn::torso_1::fx::red} to 0.04
+    set {modn::torso_2::slot} to "torso"
+    set {modn::torso_2::name} to "Costelas de aço"
+    set {modn::torso_2::cost} to 1
+    set {modn::torso_2::look} to 1
+    set {modn::torso_2::type} to "p"
+    set {modn::torso_2::nb::*} to "torso_1" and "torso_4" and "torso_5"
+    set {modn::torso_2::fx::red} to 0.07
+    set {modn::torso_3::slot} to "torso"
+    set {modn::torso_3::name} to "Reservatório"
+    set {modn::torso_3::cost} to 1
+    set {modn::torso_3::look} to 1
+    set {modn::torso_3::type} to "p"
+    set {modn::torso_3::nb::*} to "torso_1" and "torso_5" and "torso_6"
+    set {modn::torso_3::fx::hp} to 2
+    set {modn::torso_4::slot} to "torso"
+    set {modn::torso_4::name} to "Barreira de Vapor"
+    set {modn::torso_4::cost} to 2
+    set {modn::torso_4::look} to 2
+    set {modn::torso_4::type} to "a"
+    set {modn::torso_4::act} to "barreira"
+    set {modn::torso_4::nb::*} to "torso_2" and "torso_7" and "torso_8"
+    set {modn::torso_5::slot} to "torso"
+    set {modn::torso_5::name} to "Tanque pequeno"
+    set {modn::torso_5::cost} to 2
+    set {modn::torso_5::look} to 2
+    set {modn::torso_5::type} to "p"
+    set {modn::torso_5::nb::*} to "torso_2" and "torso_3" and "torso_8" and "torso_9"
+    set {modn::torso_5::fx::hp} to 4
+    set {modn::torso_6::slot} to "torso"
+    set {modn::torso_6::name} to "Gibão de couro e latão"
+    set {modn::torso_6::cost} to 2
+    set {modn::torso_6::look} to 2
+    set {modn::torso_6::type} to "p"
+    set {modn::torso_6::nb::*} to "torso_3" and "torso_9" and "torso_10"
+    set {modn::torso_6::fx::red} to 0.12
+    set {modn::torso_7::slot} to "torso"
+    set {modn::torso_7::name} to "Blindagem média"
+    set {modn::torso_7::cost} to 3
+    set {modn::torso_7::look} to 3
+    set {modn::torso_7::type} to "p"
+    set {modn::torso_7::nb::*} to "torso_4" and "torso_11"
+    set {modn::torso_7::fx::red} to 0.15
+    set {modn::torso_7::fx::hp} to 2
+    set {modn::torso_8::slot} to "torso"
+    set {modn::torso_8::name} to "Tanque de pressão"
+    set {modn::torso_8::cost} to 3
+    set {modn::torso_8::look} to 3
+    set {modn::torso_8::type} to "p"
+    set {modn::torso_8::nb::*} to "torso_4" and "torso_5" and "torso_11" and "torso_12"
+    set {modn::torso_8::fx::hp} to 6
+    set {modn::torso_9::slot} to "torso"
+    set {modn::torso_9::name} to "Propulsor a Vapor"
+    set {modn::torso_9::cost} to 3
+    set {modn::torso_9::look} to 3
+    set {modn::torso_9::type} to "a"
+    set {modn::torso_9::act} to "propulsor"
+    set {modn::torso_9::nb::*} to "torso_5" and "torso_6" and "torso_12" and "torso_13"
+    set {modn::torso_10::slot} to "torso"
+    set {modn::torso_10::name} to "Válvula de alívio"
+    set {modn::torso_10::cost} to 3
+    set {modn::torso_10::look} to 3
+    set {modn::torso_10::type} to "p"
+    set {modn::torso_10::nb::*} to "torso_6" and "torso_13"
+    set {modn::torso_10::fx::red} to 0.1
+    set {modn::torso_10::fx::hp} to 4
+    set {modn::torso_11::slot} to "torso"
+    set {modn::torso_11::name} to "Armadura interna"
+    set {modn::torso_11::cost} to 4
+    set {modn::torso_11::look} to 4
+    set {modn::torso_11::type} to "p"
+    set {modn::torso_11::nb::*} to "torso_7" and "torso_8" and "torso_14"
+    set {modn::torso_11::fx::red} to 0.22
+    set {modn::torso_11::fx::hp} to 4
+    set {modn::torso_12::slot} to "torso"
+    set {modn::torso_12::name} to "Caldeira reserva"
+    set {modn::torso_12::cost} to 4
+    set {modn::torso_12::look} to 4
+    set {modn::torso_12::type} to "p"
+    set {modn::torso_12::nb::*} to "torso_8" and "torso_9" and "torso_14" and "torso_15"
+    set {modn::torso_12::fx::hp} to 8
+    set {modn::torso_13::slot} to "torso"
+    set {modn::torso_13::name} to "Couraça de ferro"
+    set {modn::torso_13::cost} to 4
+    set {modn::torso_13::look} to 4
+    set {modn::torso_13::type} to "p"
+    set {modn::torso_13::nb::*} to "torso_9" and "torso_10" and "torso_15"
+    set {modn::torso_13::fx::red} to 0.28
+    set {modn::torso_13::fx::hp} to 2
+    set {modn::torso_14::slot} to "torso"
+    set {modn::torso_14::name} to "Casco de caldeira"
+    set {modn::torso_14::cost} to 6
+    set {modn::torso_14::look} to 5
+    set {modn::torso_14::type} to "p"
+    set {modn::torso_14::nb::*} to "torso_11" and "torso_12" and "torso_16"
+    set {modn::torso_14::fx::red} to 0.3
+    set {modn::torso_14::fx::hp} to 8
+    set {modn::torso_15::slot} to "torso"
+    set {modn::torso_15::name} to "Torso de Titã"
+    set {modn::torso_15::cost} to 6
+    set {modn::torso_15::look} to 5
+    set {modn::torso_15::type} to "p"
+    set {modn::torso_15::nb::*} to "torso_12" and "torso_13" and "torso_16"
+    set {modn::torso_15::fx::red} to 0.38
+    set {modn::torso_15::fx::hp} to 10
+    set {modn::torso_16::slot} to "torso"
+    set {modn::torso_16::name} to "Barreira Tesla"
+    set {modn::torso_16::cost} to 10
+    set {modn::torso_16::look} to 5
+    set {modn::torso_16::type} to "a"
+    set {modn::torso_16::act} to "tesla"
+    set {modn::torso_16::nb::*} to "torso_14" and "torso_15"
+    set {modn::heart_1::slot} to "heart"
+    set {modn::heart_1::name} to "Bomba auxiliar"
+    set {modn::heart_1::cost} to 1
+    set {modn::heart_1::look} to 1
+    set {modn::heart_1::type} to "p"
+    set {modn::heart_1::nb::*} to "hub" and "heart_2" and "heart_3"
+    set {modn::heart_1::fx::regen} to 12
+    set {modn::heart_2::slot} to "heart"
+    set {modn::heart_2::name} to "Válvula simples"
+    set {modn::heart_2::cost} to 1
+    set {modn::heart_2::look} to 1
+    set {modn::heart_2::type} to "p"
+    set {modn::heart_2::nb::*} to "heart_1" and "heart_4" and "heart_5"
+    set {modn::heart_2::fx::hp} to 2
+    set {modn::heart_3::slot} to "heart"
+    set {modn::heart_3::name} to "Fole interno"
+    set {modn::heart_3::cost} to 1
+    set {modn::heart_3::look} to 1
+    set {modn::heart_3::type} to "p"
+    set {modn::heart_3::nb::*} to "heart_1" and "heart_5" and "heart_6"
+    set {modn::heart_3::fx::regen} to 10
+    set {modn::heart_4::slot} to "heart"
+    set {modn::heart_4::name} to "Descarga Vital"
+    set {modn::heart_4::cost} to 2
+    set {modn::heart_4::look} to 2
+    set {modn::heart_4::type} to "a"
+    set {modn::heart_4::act} to "reanimar"
+    set {modn::heart_4::nb::*} to "heart_2" and "heart_7" and "heart_8"
+    set {modn::heart_5::slot} to "heart"
+    set {modn::heart_5::name} to "Câmara extra"
+    set {modn::heart_5::cost} to 2
+    set {modn::heart_5::look} to 2
+    set {modn::heart_5::type} to "p"
+    set {modn::heart_5::nb::*} to "heart_2" and "heart_3" and "heart_8" and "heart_9"
+    set {modn::heart_5::fx::hp} to 4
+    set {modn::heart_6::slot} to "heart"
+    set {modn::heart_6::name} to "Pulso estável"
+    set {modn::heart_6::cost} to 2
+    set {modn::heart_6::look} to 2
+    set {modn::heart_6::type} to "p"
+    set {modn::heart_6::nb::*} to "heart_3" and "heart_9" and "heart_10"
+    set {modn::heart_6::fx::regen} to 8
+    set {modn::heart_6::fx::hp} to 2
+    set {modn::heart_7::slot} to "heart"
+    set {modn::heart_7::name} to "Coração de latão"
+    set {modn::heart_7::cost} to 3
+    set {modn::heart_7::look} to 3
+    set {modn::heart_7::type} to "p"
+    set {modn::heart_7::nb::*} to "heart_4" and "heart_11"
+    set {modn::heart_7::fx::regen} to 6
+    set {modn::heart_8::slot} to "heart"
+    set {modn::heart_8::name} to "Câmara reforçada"
+    set {modn::heart_8::cost} to 3
+    set {modn::heart_8::look} to 3
+    set {modn::heart_8::type} to "p"
+    set {modn::heart_8::nb::*} to "heart_4" and "heart_5" and "heart_11" and "heart_12"
+    set {modn::heart_8::fx::hp} to 4
+    set {modn::heart_8::fx::regen} to 9
+    set {modn::heart_9::slot} to "heart"
+    set {modn::heart_9::name} to "Pulso de Vapor"
+    set {modn::heart_9::cost} to 3
+    set {modn::heart_9::look} to 3
+    set {modn::heart_9::type} to "a"
+    set {modn::heart_9::act} to "pulso"
+    set {modn::heart_9::nb::*} to "heart_5" and "heart_6" and "heart_12" and "heart_13"
+    set {modn::heart_10::slot} to "heart"
+    set {modn::heart_10::name} to "Reservatório vital"
+    set {modn::heart_10::cost} to 3
+    set {modn::heart_10::look} to 3
+    set {modn::heart_10::type} to "p"
+    set {modn::heart_10::nb::*} to "heart_6" and "heart_13"
+    set {modn::heart_10::fx::hp} to 6
+    set {modn::heart_11::slot} to "heart"
+    set {modn::heart_11::name} to "Ventrículo de pressão"
+    set {modn::heart_11::cost} to 4
+    set {modn::heart_11::look} to 4
+    set {modn::heart_11::type} to "p"
+    set {modn::heart_11::nb::*} to "heart_7" and "heart_8" and "heart_14"
+    set {modn::heart_11::fx::hp} to 6
+    set {modn::heart_11::fx::regen} to 6
+    set {modn::heart_12::slot} to "heart"
+    set {modn::heart_12::name} to "Caldeira vital"
+    set {modn::heart_12::cost} to 4
+    set {modn::heart_12::look} to 4
+    set {modn::heart_12::type} to "p"
+    set {modn::heart_12::nb::*} to "heart_8" and "heart_9" and "heart_14" and "heart_15"
+    set {modn::heart_12::fx::hp} to 4
+    set {modn::heart_12::fx::regen} to 4
+    set {modn::heart_13::slot} to "heart"
+    set {modn::heart_13::name} to "Pulso de vapor"
+    set {modn::heart_13::cost} to 4
+    set {modn::heart_13::look} to 4
+    set {modn::heart_13::type} to "p"
+    set {modn::heart_13::nb::*} to "heart_9" and "heart_10" and "heart_15"
+    set {modn::heart_13::fx::regen} to 3
+    set {modn::heart_13::fx::hp} to 4
+    set {modn::heart_14::slot} to "heart"
+    set {modn::heart_14::name} to "Núcleo de vapor"
+    set {modn::heart_14::cost} to 6
+    set {modn::heart_14::look} to 5
+    set {modn::heart_14::type} to "p"
+    set {modn::heart_14::nb::*} to "heart_11" and "heart_12" and "heart_16"
+    set {modn::heart_14::fx::hp} to 8
+    set {modn::heart_14::fx::regen} to 3
+    set {modn::heart_15::slot} to "heart"
+    set {modn::heart_15::name} to "Coração Perpétuo"
+    set {modn::heart_15::cost} to 6
+    set {modn::heart_15::look} to 5
+    set {modn::heart_15::type} to "p"
+    set {modn::heart_15::nb::*} to "heart_12" and "heart_13" and "heart_16"
+    set {modn::heart_15::fx::hp} to 10
+    set {modn::heart_15::fx::regen} to 2
+    set {modn::heart_16::slot} to "heart"
+    set {modn::heart_16::name} to "Segundo Fôlego"
+    set {modn::heart_16::cost} to 10
+    set {modn::heart_16::look} to 5
+    set {modn::heart_16::type} to "a"
+    set {modn::heart_16::act} to "folego"
+    set {modn::heart_16::nb::*} to "heart_14" and "heart_15"

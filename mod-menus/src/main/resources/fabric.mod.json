@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "minerpmenus",
+  "version": "${version}",
+  "name": "Minerp Menus",
+  "description": "Menus personalizados (telas próprias, ícones e fundos) definidos em JSON no resource pack. O servidor abre o menu com /minerpmenu open.",
+  "authors": ["Servidor Minecraft RP"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "mixins": [{"config": "minerpmenus.mixins.json", "environment": "client"}],
+  "entrypoints": {
+    "main": ["br.minerp.menus.MinerpMenus"],
+    "client": ["br.minerp.menus.client.MinerpMenusClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

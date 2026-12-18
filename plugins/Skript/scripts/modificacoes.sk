@@ -1,0 +1,386 @@
+#
+# MODIFICAÇÕES CORPORAIS - Servidor Minecraft RP
+#
+# ÁRVORE (menu "modificacoes"): só serve para DESBLOQUEAR modificações, pagando Cromos (item do mod).
+# EQUIPAMENTO (menu "equipamento"): slots tipo inventário. Cada parte do corpo tem 1 slot PASSIVA e 1 slot ATIVA.
+# As ativas são disparadas por teclas (Z X C V B N) e têm efeitos especiais feitos pelo mod Minerp Menus.
+# Os dados das modificações estão em modificacoes_dados.sk (GERADO por mod-menus/tools/gerar_menus.js).
+#
+# /mods ........................... abre o Equipamento (só perto do Cirurgião, ou admin)
+# /modtree ........................ abre a Árvore
+# /modall <jogador> | /modclear <jogador> ... (admin) libera tudo / zera
+# /cromo <jogador> [qtd] .......... (admin) dá Cromos
+# /visao .......................... liga/desliga a visão noturna passiva
+# /cirurgiao criar|remover|limpar .. (admin) NPC Cirurgião (entidade do mod)
+#
+
+# ---------------------------------------------------------------- estado
+function modOwned(u: text, id: text) :: boolean:
+    if {rp::%{_u}%::modown::%{_id}%} is true:
+        return true
+    return false
+
+function modState(u: text, id: text) :: number:
+    set {_slot} to {modn::%{_id}%::slot}
+    set {_t} to {modn::%{_id}%::type}
+    if {rp::%{_u}%::modeq::%{_slot}%::%{_t}%} is {_id}:
+        return 3
+    if modOwned({_u}, {_id}) is true:
+        return 2
+    loop {modn::%{_id}%::nb::*}:
+        if loop-value is "hub":
+            return 1
+        if modOwned({_u}, loop-value) is true:
+            return 1
+    return 0
+
+function modFx(u: text, k: text) :: number:
+    set {_t} to 0
+    loop "head", "brain", "torso", "heart", "arms" and "legs":
+        set {_s} to loop-value
+        loop "p" and "a":
+            set {_id} to {rp::%{_u}%::modeq::%{_s}%::%loop-value-2%}
+            if {_id} is set:
+                add ({modn::%{_id}%::fx::%{_k}%} ? 0) to {_t}
+    return {_t}
+
+# ---------------------------------------------------------------- efeitos passivos e visual
+function modApply(p: player):
+    set {_u} to uuid of {_p}
+    set max health of {_p} to 20 + modFx({_u}, "hp")
+    set {_p}'s walk speed to 0.2 * (1 + modFx({_u}, "speed"))
+    remove jump boost from {_p}
+    if modFx({_u}, "jump") > 0:
+        apply jump boost of tier modFx({_u}, "jump") to {_p} for 30 days
+    remove haste from {_p}
+    if modFx({_u}, "haste") > 0:
+        apply haste of tier modFx({_u}, "haste") to {_p} for 30 days
+    remove fire resistance from {_p}
+    if modFx({_u}, "fire") > 0:
+        apply fire resistance to {_p} for 30 days
+    remove night vision from {_p}
+    if modFx({_u}, "nv") > 0:
+        if {nv::%{_u}%} is true:
+            apply night vision to {_p} for 30 days
+
+function modLook(u: text, slot: text) :: number:
+    set {_best} to 0
+    loop "p" and "a":
+        set {_id} to {rp::%{_u}%::modeq::%{_slot}%::%loop-value%}
+        if {_id} is set:
+            if {modn::%{_id}%::look} > {_best}:
+                set {_best} to {modn::%{_id}%::look}
+    return {_best}
+
+function modStyle(u: text, slot: text) :: number:
+    return {rp::%{_u}%::modstyle::%{_slot}%} ? 1
+
+# Avisa o mod: aparência (peças na skin) e habilidades ativas equipadas.
+function modSync(p: player):
+    set {_u} to uuid of {_p}
+    set {_d} to ""
+    set {_a} to ""
+    loop "head", "brain", "torso", "heart", "arms" and "legs":
+        set {_s} to loop-value
+        set {_lk} to modLook({_u}, {_s})
+        set {_st} to modStyle({_u}, {_s})
+        if {_d} is "":
+            set {_d} to "%{_s}%=%{_lk}%:%{_st}%"
+        else:
+            set {_d} to "%{_d}%,%{_s}%=%{_lk}%:%{_st}%"
+        set {_id} to {rp::%{_u}%::modeq::%{_s}%::a}
+        if {_id} is set:
+            set {_act} to {modn::%{_id}%::act}
+            if {_a} is "":
+                set {_a} to "%{_s}%=%{_act}%"
+            else:
+                set {_a} to "%{_a}%,%{_s}%=%{_act}%"
+    if {_a} is "":
+        set {_a} to "-"
+    execute console command "minerpmenu parts %{_p}% %{_d}%"
+    execute console command "minerpmenu skills %{_p}% %{_a}%"
+
+# ---------------------------------------------------------------- menus
+function modMenuTree(p: player):
+    set {_u} to uuid of {_p}
+    set {_d} to "x=1"
+    loop {modn::ids::*}:
+        set {_id} to loop-value
+        set {_s} to modState({_u}, {_id})
+        set {_d} to "%{_d}%|n_%{_id}%=%{_s}%"
+    execute console command "minerpmenu open %{_p}% modificacoes %{_d}%"
+
+function modMenuEquip(p: player):
+    set {_u} to uuid of {_p}
+    set {_sel} to {-modsel::%{_u}%} ? 0
+    set {_d} to "sel=%{_sel}%"
+    loop {modn::ids::*}:
+        set {_id} to loop-value
+        set {_s} to modState({_u}, {_id})
+        set {_d} to "%{_d}%|n_%{_id}%=%{_s}%"
+    loop "head", "brain", "torso", "heart", "arms" and "legs":
+        set {_k} to loop-value
+        set {_st} to modStyle({_u}, {_k})
+        set {_d} to "%{_d}%|st_%{_k}%=%{_st}%"
+        set {_ep} to 0
+        set {_ea} to 0
+        if {rp::%{_u}%::modeq::%{_k}%::p} is set:
+            set {_ep} to 1
+        if {rp::%{_u}%::modeq::%{_k}%::a} is set:
+            set {_ea} to 1
+        set {_d} to "%{_d}%|eq_%{_k}%p=%{_ep}%|eq_%{_k}%a=%{_ea}%"
+    execute console command "minerpmenu open %{_p}% equipamento %{_d}%"
+
+# ---------------------------------------------------------------- acesso (só pelo NPC Cirurgião)
+function modAllowed(p: player) :: boolean:
+    if {_p} has permission "admin.panel":
+        return true
+    set {_t} to {-modsession::%uuid of {_p}%} ? 0
+    if (unix timestamp of now) - {_t} < 600:
+        return true
+    send "&cProcure o &eCirurgião &cpara mexer nas modificações." to {_p}
+    return false
+
+# ---------------------------------------------------------------- comandos
+command /mods:
+    aliases: /modificacoes, /corpo
+    description: Abre o Equipamento de modificações (admin)
+    executable by: players
+    trigger:
+        rpInit(player)
+        if modAllowed(player) is true:
+            delete {-modsel::%uuid of player%}
+            modMenuEquip(player)
+
+command /modequip:
+    description: Interno - abre o Equipamento
+    executable by: players
+    trigger:
+        rpInit(player)
+        if modAllowed(player) is true:
+            modMenuEquip(player)
+
+command /modtree:
+    description: Interno - abre a Árvore
+    executable by: players
+    trigger:
+        rpInit(player)
+        if modAllowed(player) is true:
+            modMenuTree(player)
+
+command /modslot <integer>:
+    description: Interno - escolhe um slot do Equipamento
+    executable by: players
+    trigger:
+        if modAllowed(player) is true:
+            set {-modsel::%uuid of player%} to argument 1
+            modMenuEquip(player)
+
+# Pede os Cromos ao mod; se o jogador tiver, o mod chama /modnoconfirm.
+command /modno <text>:
+    description: Interno - desbloqueia uma modificação
+    executable by: players
+    trigger:
+        rpInit(player)
+        set {_id} to argument 1
+        if {modn::%{_id}%::slot} is not set:
+            stop
+        if modAllowed(player) is not true:
+            stop
+        set {_u} to uuid of player
+        if modState({_u}, {_id}) is not 1:
+            send "&cVocê só pode desbloquear modificações ligadas a uma que já tenha." to player
+            stop
+        set {_c} to {modn::%{_id}%::cost}
+        execute console command "minerpmenu cromo take %player% %{_c}% modnoconfirm %player% %{_id}%"
+
+command /modnoconfirm <player> <text>:
+    description: Interno - confirma o desbloqueio (console)
+    executable by: console
+    trigger:
+        set {_id} to argument 2
+        set {_u} to uuid of argument 1
+        set {rp::%{_u}%::modown::%{_id}%} to true
+        set {-modsession::%{_u}%} to unix timestamp of now
+        play sound "block.anvil.use" with volume 0.6 to argument 1
+        send "&6⚙ &e%{modn::%{_id}%::name}% &7desbloqueada! &8(equipe no Equipamento)" to argument 1
+        modMenuTree(argument 1)
+
+command /modeq <text>:
+    description: Interno - equipa ou remove uma modificação
+    executable by: players
+    trigger:
+        rpInit(player)
+        set {_id} to argument 1
+        if {modn::%{_id}%::slot} is not set:
+            stop
+        if modAllowed(player) is not true:
+            stop
+        set {_u} to uuid of player
+        set {_slot} to {modn::%{_id}%::slot}
+        set {_t} to {modn::%{_id}%::type}
+        set {_s} to modState({_u}, {_id})
+        if {_s} is 3:
+            delete {rp::%{_u}%::modeq::%{_slot}%::%{_t}%}
+            send "&e%{modn::%{_id}%::name}% &7removida." to player
+        else if {_s} is 2:
+            set {rp::%{_u}%::modeq::%{_slot}%::%{_t}%} to {_id}
+            send "&e%{modn::%{_id}%::name}% &aequipada." to player
+        else:
+            stop
+        modApply(player)
+        modSync(player)
+        play sound "block.piston.extend" with volume 0.6 to player
+        set {-modsession::%{_u}%} to unix timestamp of now
+        modMenuEquip(player)
+
+command /modstyle <text>:
+    description: Troca o estilo da skin de uma parte do corpo
+    executable by: players
+    trigger:
+        rpInit(player)
+        set {_k} to argument 1
+        if {_k} is not "head" or "brain" or "torso" or "heart" or "arms" or "legs":
+            stop
+        if modAllowed(player) is not true:
+            stop
+        set {_u} to uuid of player
+        set {_st} to modStyle({_u}, {_k}) + 1
+        if {_st} > 3:
+            set {_st} to 1
+        set {rp::%{_u}%::modstyle::%{_k}%} to {_st}
+        modSync(player)
+        modMenuEquip(player)
+
+command /modall <player>:
+    description: Admin - desbloqueia todas as modificações
+    permission: admin.panel
+    permission message: &cVocê não tem permissão.
+    trigger:
+        loop {modn::ids::*}:
+            set {rp::%uuid of argument 1%::modown::%loop-value%} to true
+        send "&7Tudo desbloqueado para &e%argument 1%&7." to sender
+
+command /modclear <player>:
+    description: Admin - remove todas as modificações
+    permission: admin.panel
+    permission message: &cVocê não tem permissão.
+    trigger:
+        delete {rp::%uuid of argument 1%::modown::*}
+        delete {rp::%uuid of argument 1%::modeq::*}
+        modApply(argument 1)
+        modSync(argument 1)
+        send "&7Modificações de &e%argument 1% &7removidas." to sender
+
+command /cromo <player> [<integer=1>]:
+    description: Admin - dá Cromos a um jogador
+    usage: /cromo <jogador> [quantidade]
+    permission: admin.panel
+    permission message: &cVocê não tem permissão.
+    trigger:
+        execute console command "minerpmenu cromo give %argument 1% %argument 2%"
+        send "&7%argument 1% recebeu &b%argument 2% Cromo(s)&7." to sender
+
+command /visao:
+    description: Liga/desliga a visão noturna (modificação passiva de cabeça)
+    executable by: players
+    trigger:
+        set {_u} to uuid of player
+        if modFx({_u}, "nv") <= 0:
+            send "&cVocê precisa de uma modificação passiva de cabeça com visão noturna." to player
+            stop
+        if {nv::%uuid of player%} is true:
+            set {nv::%uuid of player%} to false
+            send "&7Visão noturna &cdesligada&7." to player
+        else:
+            set {nv::%uuid of player%} to true
+            send "&7Visão noturna &aligada&7." to player
+        modApply(player)
+
+# O NPC (entidade do mod Minerp Menus) chama este comando quando clicam nele.
+command /npcclick <player> <text>:
+    description: Interno - clique em um NPC
+    executable by: console
+    trigger:
+        if argument 2 is "cirurgiao":
+            rpInit(argument 1)
+            set {-modsession::%uuid of argument 1%} to unix timestamp of now
+            delete {-modsel::%uuid of argument 1%}
+            play sound "block.piston.extend" with volume 0.7 to argument 1
+            send "&6⚙ &eDr. Engrenagem: &7Deixe eu ver essas peças..." to argument 1
+            modMenuEquip(argument 1)
+
+command /cirurgiao <text>:
+    description: Admin - coloca ou remove o NPC Cirurgião aqui
+    usage: /cirurgiao <criar|remover|limpar>
+    permission: admin.panel
+    permission message: &cVocê não tem permissão.
+    executable by: players
+    trigger:
+        if argument 1 is "criar":
+            execute console command "execute as %player% run minerpmenu npc create cirurgiao cirurgiao Dr. Engrenagem | Cirurgião Cibernético"
+            send "&7Cirurgião criado aqui." to player
+        else if argument 1 is "remover":
+            execute console command "execute as %player% run minerpmenu npc remove"
+            send "&7Cirurgião(ões) próximos removidos." to player
+        else if argument 1 is "limpar":
+            execute console command "kill @e[type=minecraft:villager,tag=minerp_cirurgiao]"
+            send "&7Cirurgiões antigos (villager) removidos." to player
+        else:
+            send "&cUse criar, remover ou limpar." to player
+
+# ---------------------------------------------------------------- eventos
+on join:
+    wait 2 seconds
+    modApply(player)
+    modSync(player)
+
+on respawn:
+    wait 2 ticks
+    modApply(player)
+
+# Dano: braços aumentam o que você causa; torso, cabeça (projéteis) e pernas (queda) reduzem o que recebe.
+on damage:
+    if attacker is a player:
+        set {_au} to uuid of attacker
+        set {_a} to modFx({_au}, "dmg")
+        if {_a} > 0:
+            set damage to damage * (1 + {_a})
+    if victim is a player:
+        set {_u} to uuid of victim
+        set {_r} to modFx({_u}, "red")
+        if damage cause is projectile:
+            add modFx({_u}, "proj") to {_r}
+        if damage cause is fall:
+            if modFx({_u}, "fall") >= 1:
+                cancel event
+                stop
+            add modFx({_u}, "fall") to {_r}
+        if {_r} > 0.9:
+            set {_r} to 0.9
+        if {_r} > 0:
+            set damage to damage * (1 - {_r})
+
+# Cromos raros caem de monstros (vão direto para o inventário de quem matou).
+on death:
+    attacker is a player
+    victim is not a player
+    if victim is a zombie or skeleton or creeper or spider or witch or slime or phantom or enderman or drowned or husk or stray or pillager:
+        chance of 6%
+        execute console command "minerpmenu cromo give %attacker% 1"
+        send "&6⚙ &7Você encontrou um &bCromo&7 entre as peças!" to attacker
+
+# Coração regenera; cabeça com respiração aquática respira debaixo d'água.
+every 1 second:
+    loop all players:
+        set {_u} to uuid of loop-player
+        set {_ri} to modFx({_u}, "regen")
+        if {_ri} > 0:
+            add 1 to {-regen::%{_u}%}
+            if {-regen::%{_u}%} >= {_ri}:
+                set {-regen::%{_u}%} to 0
+                if health of loop-player < max health of loop-player:
+                    heal loop-player by 2
+        if modFx({_u}, "wb") > 0:
+            if loop-player is in water:
+                apply water breathing to loop-player for 4 seconds

@@ -1,0 +1,186 @@
+{
+  "title": "Identidade",
+  "width": 240,
+  "height": 150,
+  "maxScale": 2,
+  "background": {
+    "texture": "minerpmenus:textures/gui/id_bg.png",
+    "tw": 240,
+    "th": 150
+  },
+  "elements": [
+    {
+      "type": "text",
+      "x": 120,
+      "y": 14,
+      "text": "CARTEIRA DE IDENTIDADE",
+      "align": "center",
+      "scale": 1.05,
+      "color": "#F2D9A6"
+    },
+    {
+      "type": "face",
+      "x": 14,
+      "y": 42,
+      "w": 56,
+      "h": 56,
+      "text": "{nome}"
+    },
+    {
+      "type": "text",
+      "x": 88,
+      "y": 44,
+      "text": "NOME",
+      "scale": 0.7,
+      "color": "#C8923A"
+    },
+    {
+      "type": "text",
+      "x": 88,
+      "y": 50,
+      "text": "{rpnome}",
+      "color": "#FFFFFF"
+    },
+    {
+      "type": "text",
+      "x": 88,
+      "y": 63,
+      "text": "IDADE",
+      "scale": 0.7,
+      "color": "#C8923A"
+    },
+    {
+      "type": "text",
+      "x": 88,
+      "y": 69,
+      "text": "{idade}"
+    },
+    {
+      "type": "text",
+      "x": 160,
+      "y": 63,
+      "text": "CLASSE",
+      "scale": 0.7,
+      "color": "#C8923A"
+    },
+    {
+      "type": "text",
+      "x": 160,
+      "y": 69,
+      "text": "{classe}",
+      "color": "#7FD6E6"
+    },
+    {
+      "type": "text",
+      "x": 88,
+      "y": 83,
+      "text": "JOGADOR",
+      "scale": 0.7,
+      "color": "#C8923A"
+    },
+    {
+      "type": "text",
+      "x": 88,
+      "y": 89,
+      "text": "{nome}"
+    },
+    {
+      "type": "text",
+      "x": 160,
+      "y": 83,
+      "text": "NA CIDADE DESDE",
+      "scale": 0.7,
+      "color": "#C8923A"
+    },
+    {
+      "type": "text",
+      "x": 160,
+      "y": 89,
+      "text": "{desde}"
+    },
+    {
+      "type": "text",
+      "x": 120,
+      "y": 110,
+      "text": "NÍVEL {nivel}",
+      "scale": 0.9,
+      "color": "#FFD27F"
+    },
+    {
+      "type": "text",
+      "x": 16,
+      "y": 110,
+      "text": "Nº {cid}",
+      "scale": 0.9,
+      "color": "#F2D9A6"
+    },
+    {
+      "type": "text",
+      "x": 224,
+      "y": 110,
+      "text": "{historia}",
+      "scale": 0.7,
+      "align": "right",
+      "color": "#BFA77A"
+    },
+    {
+      "type": "button",
+      "x": 12,
+      "y": 126,
+      "w": 68,
+      "h": 18,
+      "texture": "minerpmenus:textures/gui/btn.png",
+      "hover": "minerpmenus:textures/gui/btn_hover.png",
+      "tw": 68,
+      "th": 18,
+      "text": "NOME",
+      "action": "command:nome",
+      "close": true,
+      "if": "self>0",
+      "tooltip": "Alterar o nome do personagem"
+    },
+    {
+      "type": "button",
+      "x": 86,
+      "y": 126,
+      "w": 68,
+      "h": 18,
+      "texture": "minerpmenus:textures/gui/btn.png",
+      "hover": "minerpmenus:textures/gui/btn_hover.png",
+      "tw": 68,
+      "th": 18,
+      "text": "IDADE",
+      "action": "command:idade",
+      "close": true,
+      "if": "self>0",
+      "tooltip": "Alterar a idade"
+    },
+    {
+      "type": "button",
+      "x": 160,
+      "y": 126,
+      "w": 68,
+      "h": 18,
+      "texture": "minerpmenus:textures/gui/btn.png",
+      "hover": "minerpmenus:textures/gui/btn_hover.png",
+      "tw": 68,
+      "th": 18,
+      "text": "FECHAR",
+      "action": "close"
+    },
+    {
+      "type": "button",
+      "x": 160,
+      "y": 126,
+      "w": 68,
+      "h": 18,
+      "texture": "minerpmenus:textures/gui/btn.png",
+      "hover": "minerpmenus:textures/gui/btn_hover.png",
+      "tw": 68,
+      "th": 18,
+      "text": "FECHAR",
+      "action": "close",
+      "if": "self<1"
+    }
+  ]
+}

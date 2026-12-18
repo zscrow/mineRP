@@ -1,8 +1,9 @@
 #
 # PERFIL RP - Servidor Minecraft RP
 #
-# /me (ou /perfil, /profile) ..... abre o seu perfil (ficha de personagem)
-# /perfil <jogador> .............. vê o perfil de outro jogador
+# /me (ou /perfil, /profile) ..... abre a sua carteira de identidade
+# /me <jogador> .................. vê a identidade de outro jogador (permissão minerp.me.others)
+# /nome /idade /historia ......... edita a identidade
 # /classe ........................ escolher/trocar a classe
 # /money [jogador] (/saldo) ...... saldo
 # /pay <jogador> <valor> ......... transferir dinheiro
@@ -20,12 +21,8 @@ options:
     adminperm: admin.panel
     moeda: $
     dinheiroinicial: 100
-    pontosiniciais: 3
-    pontosporlevel: 2
     nivelmax: 50
-    maxatributo: 25
     custotrocaclasse: 1000
-    custoresetattr: 500
 
 # ======================================================================
 #  UTILIDADES
@@ -74,69 +71,24 @@ function rpNeed(level: number) :: number:
 #  CLASSES
 # ======================================================================
 
-# bônus de atributos por classe
-function rpBonus(c: text, k: text) :: number:
-    if {_c} is "Engenheiro":
-        if {_k} is "int":
-            return 2
-        if {_k} is "vit":
-            return 1
-    else if {_c} is "Mercenário":
-        if {_k} is "str":
-            return 2
-        if {_k} is "vit":
-            return 1
-    else if {_c} is "Explorador":
-        if {_k} is "agi":
-            return 2
-        if {_k} is "vit":
-            return 1
-    else if {_c} is "Alquimista":
-        if {_k} is "int":
-            return 2
-        if {_k} is "car":
-            return 1
-    else if {_c} is "Mercador":
-        if {_k} is "car":
-            return 2
-        if {_k} is "agi":
-            return 1
-    else if {_c} is "Piloto":
-        if {_k} is "agi":
-            return 2
-        if {_k} is "car":
-            return 1
-    return 0
-
 function rpClassDesc(c: text) :: text:
     if {_c} is "Engenheiro":
-        return "&7Mestre das engrenagens e do vapor.|&b+2 Inteligência &7/ &c+1 Vitalidade"
+        return "&7Mestre das engrenagens e do vapor."
     if {_c} is "Mercenário":
-        return "&7Espada de aluguel, nervos de aço.|&c+2 Força &7/ &c+1 Vitalidade"
+        return "&7Espada de aluguel, nervos de aço."
     if {_c} is "Explorador":
-        return "&7Mapeia o que ninguém viu.|&a+2 Agilidade &7/ &c+1 Vitalidade"
+        return "&7Mapeia o que ninguém viu."
     if {_c} is "Alquimista":
-        return "&7Poções, reagentes e fórmulas.|&b+2 Inteligência &7/ &d+1 Carisma"
+        return "&7Poções, reagentes e fórmulas."
     if {_c} is "Mercador":
-        return "&7Negócio fechado é negócio feito.|&d+2 Carisma &7/ &a+1 Agilidade"
+        return "&7Negócio fechado é negócio feito."
     if {_c} is "Piloto":
-        return "&7Senhor dos dirigíveis.|&a+2 Agilidade &7/ &d+1 Carisma"
+        return "&7Senhor dos dirigíveis."
     return "&7Sem classe."
 
-function rpStat(u: text, k: text) :: number:
-    set {_c} to {rp::%{_u}%::class} ? ""
-    return ({rp::%{_u}%::%{_k}%} ? 0) + rpBonus({_c}, {_k})
-
+# Ponto único para efeitos físicos do jogador (futuro menu de modificações corporais).
 function rpApply(p: player):
-    set {_u} to uuid of {_p}
-    set {_hp} to 20 + (rpStat({_u}, "vit") * 2)
-    if {_hp} > 80:
-        set {_hp} to 80
-    set max health of {_p} to {_hp}
-    set {_sp} to 0.2 + (rpStat({_u}, "agi") * 0.004)
-    if {_sp} > 0.4:
-        set {_sp} to 0.4
-    set {_p}'s walk speed to {_sp}
+    modApply({_p})
 
 # ======================================================================
 #  DADOS DO JOGADOR
@@ -145,21 +97,21 @@ function rpApply(p: player):
 function rpInit(p: player):
     set {_u} to uuid of {_p}
     set {rp::%{_u}%::name} to name of {_p}
+    if {rp::%{_u}%::created} is set:
+        if {rp::%{_u}%::cid} is not set:
+            add 1 to {rp::nextid}
+            set {rp::%{_u}%::cid} to {rp::nextid}
     if {rp::%{_u}%::created} is not set:
         set {rp::%{_u}%::created} to now
         set {rp::%{_u}%::money} to {@dinheiroinicial}
         set {rp::%{_u}%::bank} to 0
         set {rp::%{_u}%::level} to 1
         set {rp::%{_u}%::xp} to 0
-        set {rp::%{_u}%::points} to {@pontosiniciais}
         set {rp::%{_u}%::deaths} to 0
         set {rp::%{_u}%::mobkills} to 0
         set {rp::%{_u}%::playerkills} to 0
-        set {rp::%{_u}%::str} to 0
-        set {rp::%{_u}%::agi} to 0
-        set {rp::%{_u}%::int} to 0
-        set {rp::%{_u}%::vit} to 0
-        set {rp::%{_u}%::car} to 0
+        add 1 to {rp::nextid}
+        set {rp::%{_u}%::cid} to {rp::nextid}
 
 function rpAddMoney(u: text, n: number):
     set {rp::%{_u}%::money} to (rpMoney({_u}) + {_n})
@@ -169,37 +121,23 @@ function rpAddMoney(u: text, n: number):
 function rpLevelUp(p: player):
     set {_u} to uuid of {_p}
     add 1 to {rp::%{_u}%::level}
-    add {@pontosporlevel} to {rp::%{_u}%::points}
     set {_bonus} to 50 * {rp::%{_u}%::level}
     rpAddMoney({_u}, {_bonus})
-    send title "&6&lNÍVEL %{rp::%{_u}%::level}%" with subtitle "&e+{@pontosporlevel} pontos de atributo e %rpFmt({_bonus})%" to {_p}
+    send title "&6&lNÍVEL %{rp::%{_u}%::level}%" with subtitle "&e+%rpFmt({_bonus})%" to {_p}
     play sound "entity.player.levelup" with volume 1 to {_p}
-    rpMsg({_p}, "&6Subiu para o nível &e%{rp::%{_u}%::level}%&6! Use &e/me &6para distribuir pontos.")
+    rpMsg({_p}, "&6Subiu para o nível &e%{rp::%{_u}%::level}%&6!")
 
 function rpAddXp(p: player, n: number):
     set {_u} to uuid of {_p}
     if {rp::%{_u}%::level} >= {@nivelmax}:
         stop
-    set {_gain} to {_n} * (1 + (rpStat({_u}, "int") * 0.05))
-    add {_gain} to {rp::%{_u}%::xp}
+    add ({_n} * (1 + modFx({_u}, "xp"))) to {rp::%{_u}%::xp}
     while {rp::%{_u}%::xp} >= rpNeed({rp::%{_u}%::level}):
         subtract rpNeed({rp::%{_u}%::level}) from {rp::%{_u}%::xp}
         rpLevelUp({_p})
         if {rp::%{_u}%::level} >= {@nivelmax}:
             set {rp::%{_u}%::xp} to 0
             stop
-
-function rpSpend(p: player, k: text):
-    set {_u} to uuid of {_p}
-    if {rp::%{_u}%::points} <= 0:
-        rpMsg({_p}, "&cVocê não tem pontos de atributo.")
-        stop
-    if ({rp::%{_u}%::%{_k}%} ? 0) >= {@maxatributo}:
-        rpMsg({_p}, "&cEsse atributo já está no máximo.")
-        stop
-    add 1 to {rp::%{_u}%::%{_k}%}
-    subtract 1 from {rp::%{_u}%::points}
-    rpApply({_p})
 
 function rpSetClass(p: player, c: text):
     set {_u} to uuid of {_p}
@@ -217,21 +155,6 @@ function rpSetClass(p: player, c: text):
     play sound "entity.player.levelup" with volume 1 to {_p}
     rpMsg({_p}, "Agora você é &e%{_c}%&7.")
 
-function rpResetAttrs(p: player):
-    set {_u} to uuid of {_p}
-    if rpMoney({_u}) < {@custoresetattr}:
-        rpMsg({_p}, "&cResetar atributos custa &e%rpFmt({@custoresetattr})%&c.")
-        stop
-    rpAddMoney({_u}, 0 - {@custoresetattr})
-    set {rp::%{_u}%::str} to 0
-    set {rp::%{_u}%::agi} to 0
-    set {rp::%{_u}%::int} to 0
-    set {rp::%{_u}%::vit} to 0
-    set {rp::%{_u}%::car} to 0
-    set {rp::%{_u}%::points} to {@pontosiniciais} + (({rp::%{_u}%::level} - 1) * {@pontosporlevel})
-    rpApply({_p})
-    rpMsg({_p}, "Atributos resetados. Você tem &e%{rp::%{_u}%::points}% &7pontos para distribuir.")
-
 # ======================================================================
 #  MENUS
 # ======================================================================
@@ -240,59 +163,6 @@ function rpOpen(p: player, inv: inventory, id: text):
     set {-rpmenu::%uuid of {_p}%} to {_id}
     open {_inv} to {_p}
     add 1 to {-rpver::%uuid of {_p}%}
-
-function rpMenu(v: player, t: offlineplayer):
-    set {_tu} to uuid of {_t}
-    set {_self} to false
-    if uuid of {_v} is {_tu}:
-        set {_self} to true
-    set {_name} to {rp::%{_tu}%::name} ? "Desconhecido"
-    set {_rpname} to {rp::%{_tu}%::rpname} ? "Não definido"
-    set {_rpage} to {rp::%{_tu}%::rpage} ? "Não definida"
-    set {_rpbio} to {rp::%{_tu}%::rpbio} ? "Sem história escrita"
-    set {_created} to {rp::%{_tu}%::created} ? "?"
-    set {_sstr} to rpStat({_tu}, "str")
-    set {_sagi} to rpStat({_tu}, "agi")
-    set {_sint} to rpStat({_tu}, "int")
-    set {_svit} to rpStat({_tu}, "vit")
-    set {_scar} to rpStat({_tu}, "car")
-    set {_lvl} to {rp::%{_tu}%::level} ? 1
-    set {_xp} to {rp::%{_tu}%::xp} ? 0
-    set {_cls} to {rp::%{_tu}%::class} ? "Sem classe"
-    set {_m} to a new chest inventory with 6 rows named "&8Perfil de %{_name}%"
-    rpFill({_m}, 54)
-
-    set slot 4 of {_m} to rpBtn({_t}'s skull, "&6&l%{_name}%", "&7Classe: &e%{_cls}%|&7Nível: &e%{_lvl}%|&7Personagem: &f%{_rpname}%")
-
-    set slot 10 of {_m} to rpBtn(name tag, "&eNome do personagem", "&f%{_rpname}%|&8|&7Clique para alterar")
-    set slot 11 of {_m} to rpBtn(clock, "&eIdade", "&f%{_rpage}%|&8|&7Clique para alterar")
-    set slot 12 of {_m} to rpBtn(book, "&eHistória", "&f%{_rpbio}%|&8|&7Clique para alterar")
-    set slot 13 of {_m} to rpBtn(rpClassIcon({_cls}), "&6Classe: &e%{_cls}%", "%rpClassDesc({_cls})%|&8|&7Clique para escolher/trocar")
-    set slot 14 of {_m} to rpBtn(experience bottle, "&aNível &e%{_lvl}%", "&7XP: &f%floor({_xp})%&7/&f%rpNeed({_lvl})%|%rpBar({_xp}, rpNeed({_lvl}))%")
-    set slot 15 of {_m} to rpBtn(gold ingot, "&6Carteira: &e%rpFmt(rpMoney({_tu}))%", "&7Clique para &adepositar &7no banco")
-    set slot 16 of {_m} to rpBtn(ender chest, "&6Banco: &e%rpFmt(rpBank({_tu}))%", "&7Clique para &csacar &7do banco")
-
-    set {_pts} to {rp::%{_tu}%::points} ? 0
-    set {_ptsline} to "&7Pontos livres: &e%{_pts}%"
-    set slot 19 of {_m} to rpBtn(iron sword, "&cForça: &f%{_sstr}%", "&7Aumenta o dano corpo a corpo (+4%% por ponto)|%{_ptsline}%|&8|&7Clique para &a+1 &7ponto")
-    set slot 20 of {_m} to rpBtn(feather, "&aAgilidade: &f%{_sagi}%", "&7Aumenta a velocidade de movimento|%{_ptsline}%|&8|&7Clique para &a+1 &7ponto")
-    set slot 21 of {_m} to rpBtn(enchanted book, "&bInteligência: &f%{_sint}%", "&7Aumenta o XP ganho (+5%% por ponto)|%{_ptsline}%|&8|&7Clique para &a+1 &7ponto")
-    set slot 22 of {_m} to rpBtn(golden apple, "&4Vitalidade: &f%{_svit}%", "&7Aumenta a vida máxima (+1 coração por ponto)|%{_ptsline}%|&8|&7Clique para &a+1 &7ponto")
-    set slot 23 of {_m} to rpBtn(emerald, "&dCarisma: &f%{_scar}%", "&7Aumenta o dinheiro ganho com mobs|%{_ptsline}%|&8|&7Clique para &a+1 &7ponto")
-    set slot 24 of {_m} to rpBtn(nether star, "&ePontos livres: &f%{_pts}%", "&7Ganhe pontos subindo de nível")
-    set slot 25 of {_m} to rpBtn(barrier, "&cResetar atributos", "&7Custa &e%rpFmt({@custoresetattr})%|&7Devolve todos os pontos")
-
-    set slot 28 of {_m} to rpBtn(skeleton skull, "&7Mortes: &f%{rp::%{_tu}%::deaths} ? 0%")
-    set slot 29 of {_m} to rpBtn(zombie head, "&7Monstros abatidos: &f%{rp::%{_tu}%::mobkills} ? 0%")
-    set slot 30 of {_m} to rpBtn(player head, "&7Jogadores abatidos: &f%{rp::%{_tu}%::playerkills} ? 0%")
-    set slot 31 of {_m} to rpBtn(clock, "&7Tempo de jogo: &f%{_t}'s time played%")
-    set slot 32 of {_m} to rpBtn(oak sign, "&7Chegou em: &f%{_created}%")
-    set slot 33 of {_m} to rpBtn(gold block, "&6Mais ricos", "&7Clique para ver o ranking")
-    set slot 34 of {_m} to rpBtn(chest, "&7Patrimônio: &e%rpFmt(rpMoney({_tu}) + rpBank({_tu}))%", "&7Carteira + banco")
-
-    set slot 49 of {_m} to rpBtn(barrier, "&cFechar")
-    set {-rptarget::%uuid of {_v}%} to {_tu}
-    rpOpen({_v}, {_m}, "profile")
 
 function rpClassIcon(c: text) :: itemtype:
     if {_c} is "Engenheiro":
@@ -392,7 +262,7 @@ function rpPromptDone(p: player, kind: text, text: text):
     else if {_kind} is "withdraw":
         set {_n} to {_text} parsed as number
         rpWithdraw({_p}, {_n})
-    rpMenu({_p}, {_p})
+    rpMenuMod({_p}, {_p})
 
 # ======================================================================
 #  DINHEIRO
@@ -434,23 +304,70 @@ function rpWithdraw(p: player, n: number):
 #  COMANDOS
 # ======================================================================
 
-command /me:
+# Abre o perfil com a tela personalizada do mod "Minerp Menus" (menu "perfil").
+function rpClean(s: text) :: text:
+    set {_s} to {_s}
+    replace all "|" with "/" in {_s}
+    replace all "=" with "-" in {_s}
+    return {_s}
+
+function rpMenuMod(v: player, t: offlineplayer):
+    set {_tu} to uuid of {_t}
+    set {_self} to 0
+    if uuid of {_v} is {_tu}:
+        set {_self} to 1
+    set {_name} to rpClean({rp::%{_tu}%::name} ? "Desconhecido")
+    set {_rpn} to rpClean({rp::%{_tu}%::rpname} ? "Não definido")
+    set {_age} to rpClean({rp::%{_tu}%::rpage} ? "Não definida")
+    set {_bio} to rpClean({rp::%{_tu}%::rpbio} ? "")
+    set {_cls} to rpClean({rp::%{_tu}%::class} ? "Sem classe")
+    set {_lvl} to {rp::%{_tu}%::level} ? 1
+    set {_cid} to {rp::%{_tu}%::cid} ? 0
+    set {_since} to "?"
+    if {rp::%{_tu}%::created} is set:
+        set {_since} to {rp::%{_tu}%::created} formatted as "dd/MM/yyyy"
+    set {_d} to "nome=%{_name}%|rpnome=%{_rpn}%|idade=%{_age}%|classe=%{_cls}%"
+    set {_d} to "%{_d}%|nivel=%{_lvl}%|cid=%{_cid}%|desde=%{_since}%|historia=%{_bio}%|self=%{_self}%"
+    execute console command "minerpmenu open %{_v}% perfil %{_d}%"
+
+command /me [<offlineplayer>]:
     aliases: /perfil, /profile
-    description: Abre o seu perfil
+    description: Abre a sua identidade (admins: /me <jogador>)
+    usage: /me [jogador]
     executable by: players
     trigger:
         rpInit(player)
-        rpMenu(player, player)
+        if arg-1 is not set:
+            rpMenuMod(player, player)
+            stop
+        if arg-1 is player:
+            rpMenuMod(player, player)
+            stop
+        if player does not have permission "minerp.me.others":
+            rpMsg(player, "&cVocê só pode ver a sua própria identidade.")
+            stop
+        if {rp::%uuid of arg-1%::created} is not set:
+            rpMsg(player, "&cEsse jogador ainda não tem identidade.")
+            stop
+        rpMenuMod(player, arg-1)
 
-command /verperfil <offlineplayer>:
-    aliases: /perfilde
-    description: Vê o perfil de outro jogador
+command /nome:
+    description: Define o nome do seu personagem
     executable by: players
     trigger:
-        if {rp::%uuid of arg-1%::created} is not set:
-            rpMsg(player, "&cEsse jogador ainda não tem perfil.")
-            stop
-        rpMenu(player, arg-1)
+        rpPrompt(player, "rpname", "Digite o nome do seu personagem:")
+
+command /idade:
+    description: Define a idade do seu personagem
+    executable by: players
+    trigger:
+        rpPrompt(player, "rpage", "Digite a idade do seu personagem:")
+
+command /historia:
+    description: Escreve a história do seu personagem
+    executable by: players
+    trigger:
+        rpPrompt(player, "rpbio", "Escreva a história do seu personagem (até 120 letras):")
 
 command /classe:
     description: Escolhe a sua classe
@@ -572,15 +489,9 @@ on death:
         set {_u} to uuid of attacker
         add 1 to {rp::%{_u}%::mobkills}
         rpAddXp(attacker, 10)
-        set {_coins} to (random integer between 1 and 5) + floor(rpStat({_u}, "car") / 2)
+        set {_coins} to random integer between 1 and 5
         rpAddMoney({_u}, {_coins})
         send action bar "&6+%rpFmt({_coins})% &7| &a+10 XP" to attacker
-
-on damage:
-    attacker is a player
-    set {_str} to rpStat(uuid of attacker, "str")
-    if {_str} > 0:
-        set damage to damage * (1 + ({_str} * 0.04))
 
 on chat:
     set {_u} to uuid of player
@@ -598,7 +509,6 @@ on chat:
 on quit:
     set {_u} to uuid of player
     delete {-rpmenu::%{_u}%}
-    delete {-rptarget::%{_u}%}
     delete {-rpver::%{_u}%}
     delete {-rpprompt::%{_u}%}
     delete {-rpclass::%{_u}%::*}
@@ -616,61 +526,17 @@ on inventory click:
     if clicked inventory is player's inventory:
         stop
     set {_s} to index of event-slot
-    if {_menu} is "profile":
-        rpClickProfile(player, {_s})
-    else if {_menu} is "class":
+    if {_menu} is "class":
         rpClickClass(player, {_s})
     else if {_menu} is "top":
         if {_s} is 22:
-            rpMenu(player, player)
-
-function rpClickProfile(p: player, s: number):
-    set {_u} to uuid of {_p}
-    if {_s} is 49:
-        close {_p}'s inventory
-        stop
-    if {_s} is 33:
-        rpMenuTop({_p})
-        stop
-    # só o dono do perfil mexe nos botões
-    if {-rptarget::%{_u}%} is not {_u}:
-        stop
-    if {_s} is 10:
-        rpPrompt({_p}, "rpname", "Digite o nome do seu personagem:")
-    else if {_s} is 11:
-        rpPrompt({_p}, "rpage", "Digite a idade do seu personagem:")
-    else if {_s} is 12:
-        rpPrompt({_p}, "rpbio", "Escreva a história do seu personagem (até 120 letras):")
-    else if {_s} is 13:
-        rpMenuClass({_p})
-    else if {_s} is 15:
-        rpPrompt({_p}, "deposit", "Quanto depositar? (você tem %rpFmt(rpMoney({_u}))%)")
-    else if {_s} is 16:
-        rpPrompt({_p}, "withdraw", "Quanto sacar? (você tem %rpFmt(rpBank({_u}))% no banco)")
-    else if {_s} is 19:
-        rpSpend({_p}, "str")
-        rpMenu({_p}, {_p})
-    else if {_s} is 20:
-        rpSpend({_p}, "agi")
-        rpMenu({_p}, {_p})
-    else if {_s} is 21:
-        rpSpend({_p}, "int")
-        rpMenu({_p}, {_p})
-    else if {_s} is 22:
-        rpSpend({_p}, "vit")
-        rpMenu({_p}, {_p})
-    else if {_s} is 23:
-        rpSpend({_p}, "car")
-        rpMenu({_p}, {_p})
-    else if {_s} is 25:
-        rpResetAttrs({_p})
-        rpMenu({_p}, {_p})
+            rpMenuMod(player, player)
 
 function rpClickClass(p: player, s: number):
     if {_s} is 22:
-        rpMenu({_p}, {_p})
+        rpMenuMod({_p}, {_p})
         stop
     set {_c} to {-rpclass::%uuid of {_p}%::%{_s}%}
     if {_c} is set:
         rpSetClass({_p}, {_c})
-        rpMenu({_p}, {_p})
+        rpMenuMod({_p}, {_p})

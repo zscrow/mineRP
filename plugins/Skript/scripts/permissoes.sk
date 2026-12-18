@@ -1,0 +1,29 @@
+#
+# PERMISSÕES - configura o LuckPerms na primeira vez que o servidor sobe com este script.
+#
+# Grupos:
+#   default -> todo mundo (sem permissões especiais)
+#   admin   -> admin.panel (painel /admin e /eco) + minerp.me.others (/me <jogador>)
+#
+# Para dar admin a alguém:   /lp user <nick> parent add admin
+# Para tirar:                /lp user <nick> parent remove admin
+#
+# Troque o número abaixo se quiser forçar a configuração a rodar de novo.
+#
+
+options:
+    versao: 1
+
+on load:
+    if {setup::luckperms} is {@versao}:
+        stop
+    set {setup::luckperms} to {@versao}
+    wait 5 seconds
+    execute console command "lp creategroup admin"
+    execute console command "lp group admin setweight 100"
+    execute console command "lp group admin permission set admin.panel true"
+    execute console command "lp group admin permission set minerp.me.others true"
+    # donos atuais do servidor (ops)
+    execute console command "lp user 4b4b6d3a-8c9e-4af3-bd5c-7a2730b70565 parent add admin"
+    execute console command "lp user 4eeb02c3-dd86-493a-a6ac-d7a1e3aac2de parent add admin"
+    send "&8[&6Permissões&8]&7 Grupo &cadmin &7configurado no LuckPerms." to console
