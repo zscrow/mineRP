@@ -135,6 +135,15 @@ function modMenuEquip(p: player):
         set {_d} to "%{_d}%|eq_%{_k}%p=%{_ep}%|eq_%{_k}%a=%{_ea}%"
     execute console command "minerpmenu open %{_p}% equipamento %{_d}%"
 
+function modMenuSkins(p: player):
+    set {_u} to uuid of {_p}
+    set {_d} to "sel=0"
+    loop "head", "brain", "torso", "heart", "arms" and "legs":
+        set {_k} to loop-value
+        set {_st} to modStyle({_u}, {_k})
+        set {_d} to "%{_d}%|st_%{_k}%=%{_st}%"
+    execute console command "minerpmenu open %{_p}% skins %{_d}%"
+
 # ---------------------------------------------------------------- acesso (só pelo NPC Cirurgião)
 function modAllowed(p: player) :: boolean:
     if {_p} has permission "admin.panel":
@@ -241,8 +250,16 @@ command /modeq <text>:
         set {-modsession::%{_u}%} to unix timestamp of now
         modMenuEquip(player)
 
-command /modstyle <text>:
-    description: Troca o estilo da skin de uma parte do corpo
+command /modskins:
+    description: Interno - abre o menu de skins de cobre
+    executable by: players
+    trigger:
+        rpInit(player)
+        if modAllowed(player) is true:
+            modMenuSkins(player)
+
+command /modstyle <text> [<number>]:
+    description: Define (ou troca) o estilo da skin de uma parte do corpo (1 a 6)
     executable by: players
     trigger:
         rpInit(player)
@@ -252,12 +269,36 @@ command /modstyle <text>:
         if modAllowed(player) is not true:
             stop
         set {_u} to uuid of player
-        set {_st} to modStyle({_u}, {_k}) + 1
-        if {_st} > 3:
+        if argument 2 is set:
+            set {_st} to argument 2
+        else:
+            set {_st} to modStyle({_u}, {_k}) + 1
+        if {_st} > 6:
+            set {_st} to 1
+        if {_st} < 1:
             set {_st} to 1
         set {rp::%{_u}%::modstyle::%{_k}%} to {_st}
         modSync(player)
-        modMenuEquip(player)
+        modMenuSkins(player)
+
+command /modstyleall <number>:
+    description: Define o estilo da skin em todas as partes do corpo
+    executable by: players
+    trigger:
+        rpInit(player)
+        if modAllowed(player) is not true:
+            stop
+        set {_n} to argument 1
+        if {_n} < 1:
+            stop
+        if {_n} > 6:
+            stop
+        set {_u} to uuid of player
+        loop "head", "brain", "torso", "heart", "arms" and "legs":
+            set {_s} to loop-value
+            set {rp::%{_u}%::modstyle::%{_s}%} to {_n}
+        modSync(player)
+        modMenuSkins(player)
 
 command /modall <player>:
     description: Admin - desbloqueia todas as modificações

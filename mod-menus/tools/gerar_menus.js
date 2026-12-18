@@ -140,11 +140,6 @@ console.log('menus gerados: perfil');
           text: v ? 'ON' : 'OFF', action: 'command:minerpskin ' + slot, if: 'skin_' + slot + '==' + v,
           tooltip: v ? '&aSkin de cromo LIGADA nesta parte\n&7Clique para desligar.' : '&7Skin de cromo desligada nesta parte\n&eClique para ligar (substitui o pedaço da sua skin).' });
       }
-      // estilo da skin
-      for (let s = 1; s <= 3; s++) {
-        m.push({ type: 'button', x: xs.style, y: y0 + 11, w: 26, h: 22, texture: T('btn.png'), hover: T('btn_hover.png'), tw: 68, th: 18, text: STYLE_NAMES[s - 1].slice(0, 3),
-          action: 'command:modstyle ' + slot, if: 'st_' + slot + '==' + s, tooltip: '&eEstilo da skin: ' + STYLE_NAMES[s - 1] + '\\n&7Clique para trocar (Aço, Latão, Cromo).' });
-      }
       for (const t of ['p', 'a']) {
         const [sx, sy] = slotXY[slot][t];
         const c = code(slot, t);
@@ -184,6 +179,7 @@ console.log('menus gerados: perfil');
     gearsHeader(m);
     m.push(text(160, 14, 'MODIFICAÇÕES CORPORAIS', { align: 'center', scale: 1.05, color: GOLD }));
     m.push(text(236, 163, '&7Cromos: &b{cromos}', { scale: 0.8 }));
+    m.push(btn(18, 198, 70, 'SKINS', 'command:modskins', { h: 16, tooltip: '&7Escolha o estilo de cobre de cada parte do corpo' }));
     m.push(btn(284, 158, 16, '?', 'menu:ajuda_equipamento', { h: 16, tooltip: '&eClique para ver como funciona' }));
     m.push(btn(228, 176, 76, 'ÁRVORE', 'command:modtree'));
     m.push(btn(228, 197, 76, 'FECHAR', 'close'));
@@ -206,9 +202,49 @@ console.log('menus gerados: perfil');
     m.push(btn(110, 190, 100, 'VOLTAR', 'menu:' + back));
     fs.writeFileSync(path.join(OUT, id + '.json'), JSON.stringify({ title, width: 320, height: 230, maxScale: 2, background: { texture: T('tree_bg.png'), tw: 320, th: 230 }, elements: m }) + '\n');
   };
+  {
+    const names = fs.readFileSync(path.join(__dirname, 'skins_nomes.txt'), 'utf8').split('\n');
+    const parts = [['head', 'CABEÇA', 'o rosto'], ['brain', 'CÉREBRO', 'capacete e cabelo'], ['torso', 'TORSO', 'o peito'], ['heart', 'CORAÇÃO', 'o casaco'], ['arms', 'BRAÇOS', 'braços e mangas'], ['legs', 'PERNAS', 'pernas e calça']];
+    const m = [];
+    gearsHeader(m);
+    m.push(text(160, 14, 'SKINS DE COBRE', { align: 'center', scale: 1.05, color: GOLD }));
+    for (let i = 1; i <= 6; i++) {
+      const x = 80 + (i - 1) * 29;
+      m.push({ type: 'skinmodel', preset: i, x, y: 30, w: 27, h: 58 });
+      m.push(text(x + 13, 90, names[i - 1], { align: 'center', scale: 0.55, color: '#D9C9A3' }));
+    }
+    const rows = [['all', 'TODAS', 'todas as partes de uma vez'], ...parts];
+    rows.forEach(([slot, label, what], r) => {
+      const y = 100 + r * 15;
+      m.push(text(14, y + 2, label, { scale: 0.7, color: GOLD, tooltip: '&7' + what }));
+      for (let i = 1; i <= 6; i++) {
+        const x = 80 + (i - 1) * 29;
+        const act = slot === 'all' ? 'command:modstyleall ' + i : 'command:modstyle ' + slot + ' ' + i;
+        const tip = '&eAplicar ' + names[i - 1] + (slot === 'all' ? ' em tudo' : ' em ' + label.toLowerCase());
+        const b = (extra) => ({ type: 'button', x, y, w: 27, h: 13, texture: T('btn.png'), hover: T('btn_hover.png'), tw: 68, th: 18, action: act, tooltip: tip, ...extra });
+        if (slot === 'all') {
+          m.push(b({ text: String(i) }));
+        } else {
+          m.push(b({ text: String(i), if: 'st_' + slot + '<' + i }));
+          m.push(b({ text: String(i), if: 'st_' + slot + '>' + i }));
+          m.push(b({ text: '&a' + i, texture: T('btn_hover.png'), if: 'st_' + slot + '==' + i, tooltip: '&aEm uso: ' + names[i - 1] }));
+        }
+      }
+      if (slot === 'all') {
+        m.push(btn(262, y, 44, 'ON/OFF', 'command:minerpskin', { h: 13, tooltip: '&7Liga ou desliga a skin em todas as partes' }));
+      } else {
+        for (const v of [0, 1]) {
+          m.push(btn(262, y, 44, v ? 'ON' : 'OFF', 'command:minerpskin ' + slot, { h: 13, if: 'skin_' + slot + '==' + v,
+            tooltip: v ? '&aLigada nesta parte • clique para desligar' : '&7Desligada • clique para ligar' }));
+        }
+      }
+    });
+    m.push(btn(110, 210, 100, 'VOLTAR', 'command:modequip', { h: 15 }));
+    fs.writeFileSync(path.join(OUT, 'skins.json'), JSON.stringify({ title: 'Skins', width: 320, height: 230, maxScale: 2, background: { texture: T('tree_bg.png'), tw: 320, th: 230 }, elements: m }) + '\n');
+  }
   helpMenu('ajuda_equipamento', 'COMO FUNCIONA O EQUIPAMENTO', [
     '&eCada parte do corpo tem 3 coisas:',
-    '• ESTILO: a cor/forma das peças na sua skin (Aço, Latão, Cromo).',
+    '• SKIN: o estilo de cobre da parte (botão SKINS) e o ON/OFF dela.',
     '• PASSIVA: bônus que vale o tempo todo (vida, dano, velocidade...).',
     '• ATIVA: um poder que você dispara apertando uma tecla.',
     '',

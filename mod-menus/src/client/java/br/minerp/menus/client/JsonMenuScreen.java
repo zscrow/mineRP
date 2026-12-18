@@ -66,6 +66,7 @@ public class JsonMenuScreen extends Screen {
     private double pressX;
     private double pressY;
     private final List<double[]> models = new ArrayList<>();
+    private final List<double[]> skinModels = new ArrayList<>();
 
     public JsonMenuScreen(String id, JsonObject def, Map<String, String> data) {
         super(Component.literal(str(def, "title", id)));
@@ -134,6 +135,7 @@ public class JsonMenuScreen extends Screen {
         String[] tooltip = {null};
         buttons.clear();
         models.clear();
+        skinModels.clear();
 
         if (def.has("background")) {
             drawImage(g, def.getAsJsonObject("background"), 0, 0, vw, vh);
@@ -199,6 +201,12 @@ public class JsonMenuScreen extends Screen {
             }
         }
 
+        for (double[] sm : skinModels) {
+            float f = scale;
+            float rot = 180f + 25f * (float) Math.sin(Util.getMillis() / 1500.0 + sm[4]) + (float) ((Util.getMillis() / 40.0) % 360.0) * 0f;
+            SkinPreview.draw(g, (float) (ox + (sm[0] + sm[2] / 2) * f), (float) (oy + (sm[1] + sm[3]) * f), (float) (sm[3] * f / 2.0), (int) sm[4], rot);
+        }
+
         if (tooltip[0] != null && !tooltip[0].isEmpty()) {
             List<Component> lines = new ArrayList<>();
             for (String line : tooltip[0].split("\\\\n|\n")) {
@@ -226,6 +234,7 @@ public class JsonMenuScreen extends Screen {
             case "steam" -> drawSteam(g, e, x, y, w, h);
             case "line" -> drawLine(g, e);
             case "playermodel" -> models.add(new double[]{x, y, w, h, intOf(e, "scale", 40), world ? 1 : 0});
+            case "skinmodel" -> skinModels.add(new double[]{x, y, w, h, intOf(e, "preset", 1)});
             case "face" -> drawFace(g, e, x, y, w);
             case "item" -> drawItem(g, e, x, y);
             case "bar" -> drawBar(g, e, x, y, w, h);
