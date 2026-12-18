@@ -108,6 +108,14 @@ public final class PalAnim {
     }
 
     private static KeyframeAnimation build(String name) {
+        // animação feita no Blockbench (plugin Player Animator): assets/minerpmenus/player_animations/<nome>.json tem prioridade
+        try {
+            var custom = dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry.getAnimationOptional(ResourceLocation.fromNamespaceAndPath("minerpmenus", name));
+            if (custom.isPresent() && custom.get() instanceof KeyframeAnimation ka) {
+                return ka;
+            }
+        } catch (Throwable ignored) {
+        }
         if (name.equals("fly")) {
             return buildFly();
         }
