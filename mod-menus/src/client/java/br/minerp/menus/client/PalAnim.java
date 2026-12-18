@@ -93,17 +93,15 @@ public final class PalAnim {
         b.isLooped = true;
         b.returnTick = 0;
         b.setName("fly");
-        keys(b.body.pitch, T, 0, 1.4f, .5f, 1.5f, 1, 1.4f);
-        keys(b.body.roll, T, 0, -.06f, .5f, .06f, 1, -.06f);
-        keys(b.head.pitch, T, 0, -1.25f, .5f, -1.35f, 1, -1.25f);
-        keys(b.rightArm.pitch, T, 0, .35f, .5f, .15f, 1, .35f);
-        keys(b.leftArm.pitch, T, 0, .35f, .5f, .15f, 1, .35f);
-        keys(b.rightArm.roll, T, 0, .25f, .5f, .4f, 1, .25f);
-        keys(b.leftArm.roll, T, 0, -.25f, .5f, -.4f, 1, -.25f);
-        keys(b.rightLeg.pitch, T, 0, .25f, .5f, .5f, 1, .25f);
-        keys(b.leftLeg.pitch, T, 0, .5f, .5f, .25f, 1, .5f);
-        keys(b.rightLeg.roll, T, 0, .05f, 1, .05f);
-        keys(b.leftLeg.roll, T, 0, -.05f, 1, -.05f);
+        keys(b.body.pitch, T, 0, .3f, .5f, .38f, 1, .3f);
+        keys(b.body.roll, T, 0, -.04f, .5f, .04f, 1, -.04f);
+        keys(b.head.pitch, T, 0, -.2f, .5f, -.26f, 1, -.2f);
+        keys(b.rightArm.pitch, T, 0, .15f, .5f, .05f, 1, .15f);
+        keys(b.leftArm.pitch, T, 0, .15f, .5f, .05f, 1, .15f);
+        keys(b.rightArm.roll, T, 0, .45f, .5f, .6f, 1, .45f);
+        keys(b.leftArm.roll, T, 0, -.45f, .5f, -.6f, 1, -.45f);
+        keys(b.rightLeg.pitch, T, 0, .3f, .5f, .5f, 1, .3f);
+        keys(b.leftLeg.pitch, T, 0, .5f, .5f, .3f, 1, .5f);
         return b.build();
     }
 
@@ -259,14 +257,14 @@ public final class PalAnim {
                 keys(b.body.pitch, T, 0, 0, .2f, .12f, .8f, .12f, 1, 0);
                 keys(b.head.pitch, T, 0, 0, .2f, .2f, .8f, .2f, 1, 0);
             }
-            case "propulsor" -> { // agacha e acende o motor das costas
-                keys(b.body.pitch, T, 0, 0, .3f, .4f, .6f, .1f, 1, 0);
-                keys(b.rightLeg.pitch, T, 0, 0, .3f, -.7f, .6f, .1f, 1, 0);
-                keys(b.leftLeg.pitch, T, 0, 0, .3f, -.7f, .6f, .1f, 1, 0);
-                keys(b.rightArm.pitch, T, 0, 0, .3f, .6f, .6f, .9f, 1, 0);
-                keys(b.leftArm.pitch, T, 0, 0, .3f, .6f, .6f, .9f, 1, 0);
-                keys(b.rightArm.roll, T, 0, 0, .6f, .5f, 1, 0);
-                keys(b.leftArm.roll, T, 0, 0, .6f, -.5f, 1, 0);
+            case "propulsor" -> { // agacha e acende o motor, e se ergue para decolar
+                keys(b.body.pitch, T, 0, 0, .25f, .45f, .55f, .45f, .75f, .2f, 1, 0);
+                keys(b.rightLeg.pitch, T, 0, 0, .25f, -.8f, .55f, -.8f, .75f, .2f, 1, 0);
+                keys(b.leftLeg.pitch, T, 0, 0, .25f, -.8f, .55f, -.8f, .75f, .2f, 1, 0);
+                keys(b.rightArm.pitch, T, 0, 0, .25f, .8f, .55f, .8f, .75f, .3f, 1, 0);
+                keys(b.leftArm.pitch, T, 0, 0, .25f, .8f, .55f, .8f, .75f, .3f, 1, 0);
+                keys(b.rightArm.roll, T, 0, 0, .75f, .5f, 1, 0);
+                keys(b.leftArm.roll, T, 0, 0, .75f, -.5f, 1, 0);
             }
             case "reanimar", "folego" -> { // mãos no peito, dois choques e braços abertos
                 keys(b.rightArm.pitch, T, 0, 0, .15f, -1.0f, .5f, -1.0f, .7f, -.2f, .9f, -.2f, 1, 0);
@@ -278,51 +276,65 @@ public final class PalAnim {
                 keys(b.body.pitch, T, 0, 0, .25f, .3f, .35f, .05f, .45f, .3f, .55f, .05f, .7f, -.2f, .92f, -.2f, 1, 0);
                 keys(b.head.pitch, T, 0, 0, .25f, .3f, .55f, .3f, .75f, -.5f, .92f, -.5f, 1, 0);
             }
-            case "sonar" -> { // mão na orelha, a cabeça varre o ambiente
-                keys(b.rightArm.pitch, T, 0, 0, .15f, -2.2f, .85f, -2.2f, 1, 0);
-                keys(b.rightArm.yaw, T, 0, 0, .15f, -.6f, .85f, -.6f, 1, 0);
-                keys(b.head.yaw, T, 0, 0, .25f, -.9f, .5f, 0, .75f, .9f, .9f, 0, 1, 0);
-                keys(b.body.yaw, T, 0, 0, .25f, -.25f, .5f, 0, .75f, .25f, .9f, 0, 1, 0);
+            case "sonar" -> { // mão na orelha, braço esticado como antena, varre o ambiente
+                keys(b.rightArm.pitch, T, 0, 0, .12f, -2.2f, .88f, -2.2f, 1, 0);
+                keys(b.rightArm.yaw, T, 0, 0, .12f, -.6f, .88f, -.6f, 1, 0);
+                keys(b.leftArm.pitch, T, 0, 0, .2f, -1.5f, .3f, -1.6f, .88f, -1.6f, 1, 0);
+                keys(b.leftArm.roll, T, 0, 0, .2f, -.6f, .88f, -.6f, 1, 0);
+                keys(b.head.yaw, T, 0, 0, .25f, -1.0f, .45f, 0, .65f, 1.0f, .85f, 0, 1, 0);
+                keys(b.body.yaw, T, 0, 0, .25f, -.35f, .45f, 0, .65f, .35f, .85f, 0, 1, 0);
+                keys(b.head.pitch, T, 0, 0, .2f, .1f, .88f, .1f, 1, 0);
             }
-            case "visor" -> { // abaixa o visor: mão no rosto
-                keys(b.rightArm.pitch, T, 0, 0, .2f, -2.3f, .8f, -2.3f, 1, 0);
-                keys(b.rightArm.yaw, T, 0, 0, .2f, -.45f, .8f, -.45f, 1, 0);
-                keys(b.head.pitch, T, 0, 0, .2f, .15f, .5f, -.2f, .8f, -.2f, 1, 0);
-                keys(b.head.roll, T, 0, 0, .2f, .12f, .8f, .12f, 1, 0);
+            case "visor" -> { // puxa o visor para baixo e se inclina como um caçador farejando
+                keys(b.rightArm.pitch, T, 0, 0, .15f, -2.4f, .3f, -2.3f, .6f, -2.3f, .75f, -.5f, 1, 0);
+                keys(b.rightArm.yaw, T, 0, 0, .15f, -.5f, .6f, -.5f, .75f, 0, 1, 0);
+                keys(b.head.pitch, T, 0, 0, .3f, -.25f, .45f, .35f, .85f, .35f, 1, 0);
+                keys(b.body.pitch, T, 0, 0, .45f, .05f, .6f, .3f, .85f, .3f, 1, 0);
+                keys(b.rightLeg.pitch, T, 0, 0, .6f, -.4f, .85f, -.4f, 1, 0);
+                keys(b.leftArm.pitch, T, 0, 0, .6f, .5f, .85f, .5f, 1, 0);
             }
-            case "olho" -> { // aponta para o olho e arregala
-                keys(b.rightArm.pitch, T, 0, 0, .2f, -2.1f, .8f, -2.1f, 1, 0);
-                keys(b.rightArm.yaw, T, 0, 0, .2f, -.55f, .8f, -.55f, 1, 0);
-                keys(b.head.yaw, T, 0, 0, .3f, .4f, .55f, -.4f, .8f, 0, 1, 0);
-                keys(b.head.pitch, T, 0, 0, .3f, -.2f, .8f, -.2f, 1, 0);
-                keys(b.body.pitch, T, 0, 0, .3f, -.1f, .8f, -.1f, 1, 0);
+            case "olho" -> { // cobre o rosto e abre os braços de uma vez, soltando o clarão
+                keys(b.rightArm.pitch, T, 0, 0, .2f, -2.0f, .45f, -2.0f, .55f, -.4f, .9f, -.4f, 1, 0);
+                keys(b.leftArm.pitch, T, 0, 0, .2f, -2.0f, .45f, -2.0f, .55f, -.4f, .9f, -.4f, 1, 0);
+                keys(b.rightArm.yaw, T, 0, 0, .2f, -.9f, .45f, -.9f, .55f, 0, 1, 0);
+                keys(b.leftArm.yaw, T, 0, 0, .2f, .9f, .45f, .9f, .55f, 0, 1, 0);
+                keys(b.rightArm.roll, T, 0, 0, .45f, .1f, .58f, 1.9f, .9f, 1.9f, 1, 0);
+                keys(b.leftArm.roll, T, 0, 0, .45f, -.1f, .58f, -1.9f, .9f, -1.9f, 1, 0);
+                keys(b.head.pitch, T, 0, 0, .35f, .35f, .55f, -.6f, .9f, -.6f, 1, 0);
+                keys(b.body.pitch, T, 0, 0, .35f, .25f, .55f, -.3f, .9f, -.3f, 1, 0);
             }
-            case "foco" -> { // dois dedos na têmpora
-                keys(b.rightArm.pitch, T, 0, 0, .2f, -2.5f, .85f, -2.5f, 1, 0);
-                keys(b.rightArm.yaw, T, 0, 0, .2f, -.4f, .85f, -.4f, 1, 0);
-                keys(b.head.pitch, T, 0, 0, .2f, .25f, .85f, .25f, 1, 0);
-                keys(b.leftArm.pitch, T, 0, 0, .2f, -.3f, .85f, -.3f, 1, 0);
-                keys(b.leftArm.yaw, T, 0, 0, .2f, .6f, .85f, .6f, 1, 0);
+            case "foco" -> { // dedos na têmpora e respiração funda de concentração
+                keys(b.rightArm.pitch, T, 0, 0, .18f, -2.55f, .85f, -2.55f, 1, 0);
+                keys(b.rightArm.yaw, T, 0, 0, .18f, -.4f, .85f, -.4f, 1, 0);
+                keys(b.head.pitch, T, 0, 0, .18f, .3f, .85f, .3f, 1, 0);
+                keys(b.head.roll, T, 0, 0, .18f, .15f, .85f, .15f, 1, 0);
+                keys(b.leftArm.pitch, T, 0, 0, .18f, -.2f, .85f, -.2f, 1, 0);
+                keys(b.leftArm.roll, T, 0, 0, .18f, -.25f, .85f, -.25f, 1, 0);
+                keys(b.body.pitch, T, 0, 0, .4f, -.12f, .55f, .06f, .7f, -.12f, .85f, -.12f, 1, 0);
             }
-            case "conhecimento" -> { // ergue os braços, cabeça para cima e gira devagar
-                keys(b.rightArm.pitch, T, 0, 0, .2f, -2.9f, .85f, -2.9f, 1, 0);
-                keys(b.leftArm.pitch, T, 0, 0, .2f, -2.9f, .85f, -2.9f, 1, 0);
-                keys(b.rightArm.roll, T, 0, 0, .2f, .35f, .85f, .35f, 1, 0);
-                keys(b.leftArm.roll, T, 0, 0, .2f, -.35f, .85f, -.35f, 1, 0);
-                keys(b.head.pitch, T, 0, 0, .2f, -.6f, .85f, -.6f, 1, 0);
-                keys(b.body.yaw, T, 0, 0, .25f, 0, .6f, 3.14f, .85f, 6.28f, 1, 6.28f);
-                keys(b.body.pitch, T, 0, 0, .2f, -.15f, .85f, -.15f, 1, 0);
+            case "conhecimento" -> { // recebe a descarga de braços erguidos e a lança para a frente
+                keys(b.rightArm.pitch, T, 0, 0, .18f, -2.9f, .6f, -2.9f, .72f, -1.3f, .9f, -1.3f, 1, 0);
+                keys(b.leftArm.pitch, T, 0, 0, .18f, -2.9f, .6f, -2.9f, .72f, -1.3f, .9f, -1.3f, 1, 0);
+                keys(b.rightArm.roll, T, 0, 0, .18f, .4f, .6f, .4f, .72f, 0, 1, 0);
+                keys(b.leftArm.roll, T, 0, 0, .18f, -.4f, .6f, -.4f, .72f, 0, 1, 0);
+                keys(b.head.pitch, T, 0, 0, .18f, -.65f, .6f, -.65f, .72f, .35f, .9f, .35f, 1, 0);
+                keys(b.body.pitch, T, 0, 0, .18f, -.25f, .6f, -.25f, .72f, .35f, .9f, .35f, 1, 0);
+                shake(b.body.roll, T, .25f, .6f, 0, .09f, 12);
+                shake(b.head.roll, T, .25f, .6f, 0, .12f, 12);
             }
-            case "overclock" -> { // corpo inteiro vibrando, punhos fechados
-                keys(b.rightArm.pitch, T, 0, 0, .15f, -1.3f, .85f, -1.3f, 1, 0);
-                keys(b.leftArm.pitch, T, 0, 0, .15f, -1.3f, .85f, -1.3f, 1, 0);
-                keys(b.rightArm.yaw, T, 0, 0, .15f, -.5f, .85f, -.5f, 1, 0);
-                keys(b.leftArm.yaw, T, 0, 0, .15f, .5f, .85f, .5f, 1, 0);
-                shake(b.body.roll, T, .15f, .85f, 0, .12f, 18);
-                shake(b.head.roll, T, .15f, .85f, 0, .15f, 18);
-                shake(b.rightLeg.roll, T, .15f, .85f, .1f, .1f, 18);
-                shake(b.leftLeg.roll, T, .15f, .85f, -.1f, .1f, 18);
-                keys(b.body.pitch, T, 0, 0, .15f, .2f, .85f, .2f, 1, 0);
+            case "overclock" -> { // encolhe e vibra de tensão, depois explode de braços abertos
+                keys(b.body.pitch, T, 0, 0, .15f, .45f, .35f, .45f, .5f, -.3f, .85f, -.3f, 1, 0);
+                keys(b.rightLeg.pitch, T, 0, 0, .15f, -.5f, .35f, -.5f, .5f, .1f, .85f, .1f, 1, 0);
+                keys(b.leftLeg.pitch, T, 0, 0, .15f, -.5f, .35f, -.5f, .5f, .1f, .85f, .1f, 1, 0);
+                keys(b.rightArm.pitch, T, 0, 0, .15f, -1.3f, .35f, -1.3f, .5f, -.6f, .85f, -.6f, 1, 0);
+                keys(b.leftArm.pitch, T, 0, 0, .15f, -1.3f, .35f, -1.3f, .5f, -.6f, .85f, -.6f, 1, 0);
+                keys(b.rightArm.yaw, T, 0, 0, .15f, -.5f, .35f, -.5f, 1, 0);
+                keys(b.leftArm.yaw, T, 0, 0, .15f, .5f, .35f, .5f, 1, 0);
+                keys(b.rightArm.roll, T, 0, 0, .5f, .9f, .85f, .9f, 1, 0);
+                keys(b.leftArm.roll, T, 0, 0, .5f, -.9f, .85f, -.9f, 1, 0);
+                keys(b.head.pitch, T, 0, 0, .15f, .3f, .35f, .3f, .5f, -.5f, .85f, -.5f, 1, 0);
+                shake(b.body.roll, T, .15f, .5f, 0, .12f, 12);
+                shake(b.head.roll, T, .15f, .5f, 0, .15f, 12);
             }
             default -> {
                 return null;
