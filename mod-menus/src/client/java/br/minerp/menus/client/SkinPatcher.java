@@ -111,7 +111,7 @@ public final class SkinPatcher {
             return;
         }
         float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 450.0);
-        float flash = AnimState.flash(id);
+        float flash = 0f;
         int key = Math.round(pulse * 6) * 16 + Math.round(flash * 8);
         if (key == e.animKey) {
             return;

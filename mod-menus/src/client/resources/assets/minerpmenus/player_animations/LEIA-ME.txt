@@ -1,4 +1,0 @@
-Coloque aqui animacoes feitas no Blockbench (plugin "Player Animator", exportar como .json).
-O nome do arquivo e o nome da skill: jato, lanca, onda, pulso, tesla, pistao, arrancada, locomotiva,
-barreira, propulsor, reanimar, folego, sonar, visor, olho, foco, conhecimento, overclock.
-fly.json e a pose de voo (deixe em loop). Se o arquivo existir, ele troca a animacao feita por codigo.

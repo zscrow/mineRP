@@ -300,45 +300,7 @@ public final class SkillManager {
         sendHud(p);
     }
 
-    /** Pose de cada habilidade (tocada em todo mundo que está vendo o jogador). */
-    private static String animFor(String act) {
-        return switch (act) {
-            case "jato", "lanca", "onda", "pulso", "tesla", "pistao", "arrancada", "locomotiva", "barreira", "propulsor",
-                 "reanimar", "folego", "sonar", "visor", "olho", "foco", "conhecimento", "overclock" -> act;
-            default -> null;
-        };
-    }
-
-    private static void sendAnim(ServerPlayer p, String a) {
-        AnimPayload payload = new AnimPayload(p.getUUID().toString(), a);
-        if (ServerPlayNetworking.canSend(p, AnimPayload.TYPE)) {
-            ServerPlayNetworking.send(p, payload);
-        }
-        for (ServerPlayer o : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(p)) {
-            if (ServerPlayNetworking.canSend(o, AnimPayload.TYPE)) {
-                ServerPlayNetworking.send(o, payload);
-            }
-        }
-    }
-
-    private static void playAnim(ServerPlayer p, String act) {
-        String a = animFor(act);
-        if (a == null) {
-            return;
-        }
-        AnimPayload payload = new AnimPayload(p.getUUID().toString(), a);
-        if (ServerPlayNetworking.canSend(p, AnimPayload.TYPE)) {
-            ServerPlayNetworking.send(p, payload);
-        }
-        for (ServerPlayer o : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(p)) {
-            if (ServerPlayNetworking.canSend(o, AnimPayload.TYPE)) {
-                ServerPlayNetworking.send(o, payload);
-            }
-        }
-    }
-
     private static boolean run(ServerPlayer p, String act) {
-        playAnim(p, act);
         ServerLevel l = p.serverLevel();
         Vec3 pos = p.position();
         Vec3 eye = p.getEyePosition();
@@ -402,11 +364,6 @@ public final class SkillManager {
                     return false;
                 }
                 FLIGHT.put(p.getUUID(), now + 24000);
-                later(8, () -> {
-                    if (FLIGHT.containsKey(p.getUUID())) {
-                        sendAnim(p, "fly");
-                    }
-                });
                 p.getAbilities().mayfly = true;
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
@@ -703,7 +660,6 @@ public final class SkillManager {
 
     private static void endFlight(ServerPlayer p) {
         FLIGHT.remove(p.getUUID());
-        sendAnim(p, "fly_stop");
         Def fd = DEFS.get("propulsor");
         if (fd != null) {
             COOLDOWN.computeIfAbsent(p.getUUID(), k -> new ConcurrentHashMap<>()).put("propulsor", now + 60);

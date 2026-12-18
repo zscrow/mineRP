@@ -27,7 +27,6 @@ public class MinerpMenusClient implements ClientModInitializer {
 
     private static KeyMapping openProfileKey;
     private static boolean middleDown;
-    private static boolean PAL = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("playeranimator");
     private static final Map<String, KeyMapping> SKILL_KEYS = new LinkedHashMap<>();
 
     private static void refreshSkinData() {
@@ -65,61 +64,8 @@ public class MinerpMenusClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(SkillHudPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> SkillHud.set(payload.data())));
         MinerpParticle.register();
-        if (PAL) {
-            try {
-                PalAnim.init();
-            } catch (Throwable t) {
-                PAL = false;
-            }
-        }
-        String dbgAnim = System.getProperty("minerp.debuganim");
-        if (dbgAnim != null) {
-            final int shotAt = Integer.getInteger("minerp.debugshot", 10);
-            final int[] tk = {0};
-            ClientTickEvents.END_CLIENT_TICK.register(c -> {
-                if (c.player == null) {
-                    return;
-                }
-                tk[0]++;
-                if (tk[0] == 60) {
-                    c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
-                }
-                if (tk[0] == 100) {
-                    boolean ok = PAL && PalAnim.play(c.player.getUUID(), dbgAnim);
-                    br.minerp.menus.MinerpMenus.LOGGER.info("debuganim {} -> {}", dbgAnim, ok);
-                }
-                if (tk[0] == 100 + shotAt) {
-                    Screenshot.grab(c.gameDirectory, c.getMainRenderTarget(), x -> {
-                    });
-                }
-                if (tk[0] == 140) {
-                    c.stop();
-                }
-            });
-        }
-
-        ClientPlayNetworking.registerGlobalReceiver(br.minerp.menus.AnimPayload.TYPE, (payload, context) ->
-                context.client().execute(() -> {
-                    boolean ok = false;
-                    if (payload.anim().equals("fly_stop")) {
-                        if (PAL) {
-                            try {
-                                PalAnim.stop(java.util.UUID.fromString(payload.uuid()));
-                            } catch (Throwable ignored) {
-                            }
-                        }
-                        return;
-                    }
-                    if (PAL) {
-                        try {
-                            ok = PalAnim.play(java.util.UUID.fromString(payload.uuid()), payload.anim());
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                    if (!ok) {
-                        AnimState.start(payload.uuid(), payload.anim());
-                    }
-                }));
+        ClientPlayNetworking.registerGlobalReceiver(br.minerp.menus.AnimPayload.TYPE, (payload, context) -> {
+        });
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->
                 dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("minerpskin")
                         .executes(ctx -> {

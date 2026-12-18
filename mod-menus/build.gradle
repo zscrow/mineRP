@@ -26,9 +26,6 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:0.16.14"
     modImplementation "net.fabricmc.fabric-api:fabric-api:0.116.19+1.21.1"
-    modCompileOnly files("C:/Users/andre/minerp-tools/pal.jar")
-    modLocalRuntime files("C:/Users/andre/minerp-tools/pal.jar")
-    modLocalRuntime files("C:/Users/andre/curseforge/minecraft/Instances/MINERP/mods/skinlayers3d-fabric-1.12.0-mc1.21.1.jar", "C:/Users/andre/minerp-tools/sl3d/TRansition-1.0.29-1.21.1-fabric-SNAPSHOT.jar", "C:/Users/andre/minerp-tools/sl3d/TRender-1.0.18-1.21.1-fabric-SNAPSHOT.jar")
 }
 
 processResources {

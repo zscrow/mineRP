@@ -8,7 +8,6 @@
     "EffectDurationMixin",
     "GuiHeartsMixin",
     "GuiEffectsMixin",
-    "PlayerModelAnimMixin",
     "TooltipFrameMixin"
   ],
   "injectors": {
