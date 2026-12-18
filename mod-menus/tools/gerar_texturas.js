@@ -686,3 +686,48 @@ plus(true).save('plus_hover.png');
   }
   console.log('partículas do mod geradas');
 }
+
+// ---------------------------------------------------------------- Cromo polido (item) e corações em camadas
+{
+  const ITEM = path.join(__dirname, '..', 'src', 'main', 'resources', 'assets', 'minerpmenus', 'textures', 'item');
+  const c = new Img(16, 16);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const dx = x - 7.5, dy = y - 7.5, r = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+    const R = 5.6 + (Math.sin(ang * 8) > 0 ? 1.6 : 0);
+    if (r > R || r < 2) continue;
+    if (r > 5.4) c.px(x, y, hex('#c8923a'));                         // dentes de latão
+    else {
+      const shine = 1 - (dx + dy + 8) / 16;                          // gradiente cromado
+      const col = r > 4.2 ? hex('#3a3f48') : shine > 0.6 ? hex('#f2f6fa') : shine > 0.35 ? hex('#b8c2cd') : shine > 0.15 ? hex('#808b98') : hex('#505966');
+      c.px(x, y, col);
+    }
+  }
+  for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) c.px(x, y, hex('#35e6ff'));
+  c.px(7, 7, hex('#d8fbff'));
+  c.px(4, 4, [255, 255, 255, 255]); c.px(5, 3, [255, 255, 255, 200]);
+  fs.writeFileSync(path.join(ITEM, 'cromo.png'), encodePng(c));
+
+  const MASK = ['.##.##.', '#######'.padEnd(7), '#######', '.#####.', '..###..', '...#...'];
+  const M9 = ['..##.##..', '.#######.', '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'];
+  const PAL = {
+    1: { edge: '#2b3038', dark: '#5f6a78', base: '#a3adb9', light: '#e8f0f7', spark: '#35e6ff' },
+    2: { edge: '#3a2410', dark: '#8a5c22', base: '#d09a3e', light: '#ffe39a', spark: '#ffffff' },
+    3: { edge: '#2a0d2a', dark: '#701a80', base: '#c040d0', light: '#ff9df0', spark: '#ffffff' },
+  };
+  for (const tier of [1, 2, 3]) {
+    const P = PAL[tier];
+    for (const half of [false, true]) {
+      const h = new Img(9, 9);
+      M9.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (ch !== '#') return;
+        if (half && x > 4) return;
+        const edge = y === 0 || !M9[y - 1] || M9[y - 1][x] !== '#' || !M9[y + 1] || M9[y + 1][x] !== '#' || row[x - 1] !== '#' || row[x + 1] !== '#';
+        let col = edge ? P.edge : (y <= 2 && x < 4) ? P.light : (x + y >= 9 ? P.dark : P.base);
+        h.px(x, y, hex(col));
+      }));
+      h.px(3, 3, hex(P.spark));
+      h.save('heart_' + (half ? 'half' : 'full') + '_' + tier + '.png');
+    }
+  }
+  console.log('cromo e corações em camadas gerados');
+}

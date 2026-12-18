@@ -29,6 +29,11 @@ public final class SkinPatches {
     /** Aplica as peças (ordem de PartsState.KEYS: head, brain, torso, heart, arms, legs). */
     public static void apply(NativeImage img, int[] lv, int[] st) {
         SkinPatches p = new SkinPatches(img);
+        if (LAYERS3D) { // a camada externa original viraria bloquinhos por cima das peças (inclusive nas costas)
+            if (lv[2] > 0) p.clear(16, 32, 24, 16);
+            if (lv[4] > 0) { p.clear(40, 32, 16, 16); p.clear(48, 48, 16, 16); }
+            if (lv[5] > 0) { p.clear(0, 32, 16, 16); p.clear(0, 48, 16, 16); }
+        }
         for (int level = 1; level <= 5; level++) {
             p.style = st[0]; p.ox = 32; p.oy = 0;
             if (lv[0] >= level) p.head(level);
@@ -334,6 +339,16 @@ public final class SkinPatches {
     }
 
     private static final boolean LAYERS3D = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("skinlayers3d");
+
+    private void clear(int x, int y, int w, int h) {
+        for (int j = y * s; j < (y + h) * s; j++) {
+            for (int i = x * s; i < (x + w) * s; i++) {
+                if (inside(i, j)) {
+                    img.setPixelRGBA(i, j, 0);
+                }
+            }
+        }
+    }
 
     private boolean inside(int x, int y) {
         return x >= 0 && y >= 0 && x < img.getWidth() && y < img.getHeight();

@@ -64,7 +64,6 @@ public class MinerpMenusClient implements ClientModInitializer {
                 })));
         HudRenderCallback.EVENT.register((g, tracker) -> {
             SkillHud.draw(g);
-            HeartsHud.draw(g);
             ToastHud.draw(g);
         });
         ClientPlayNetworking.registerGlobalReceiver(ToastPayload.TYPE, (payload, context) ->

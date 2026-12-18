@@ -106,6 +106,7 @@ console.log('menus gerados: perfil');
     m.push(text(160, 14, 'ÁRVORE DE MODIFICAÇÕES', { align: 'center', scale: 1.05, color: GOLD }));
     m.push(text(16, 188, '&7Desbloqueie modificações gastando Cromos.', { scale: 0.8, color: '#BFA77A' }));
     m.push(text(16, 200, '&7Arraste para mover • roda do mouse para o zoom.', { scale: 0.7, color: '#8f7a55' }));
+    m.push(btn(196, 186, 90, 'AUTO-UPAR', 'command:modauto', { h: 16, tooltip: '&7Desbloqueia sozinho, seguindo o ramo que você começou' }));
     m.push(btn(292, 186, 16, '?', 'menu:ajuda_arvore', { h: 16, tooltip: '&eClique para ver como funciona' }));
     m.push(text(16, 219, '&7Cromos: &b{cromos}', { scale: 0.9 }));
     m.push(btn(150, 212, 80, 'EQUIPAMENTO', 'command:modequip'));

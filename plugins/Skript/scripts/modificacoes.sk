@@ -205,6 +205,7 @@ command /modnoconfirm <player> <text>:
         set {_id} to argument 2
         set {_u} to uuid of argument 1
         set {rp::%{_u}%::modown::%{_id}%} to true
+        set {rp::%{_u}%::modlast} to {modn::%{_id}%::slot}
         set {-modsession::%{_u}%} to unix timestamp of now
         play sound "block.anvil.use" with volume 0.6 to argument 1
         set {_pl} to argument 1
@@ -390,3 +391,64 @@ every 1 second:
         if modFx({_u}, "wb") > 0:
             if loop-player is in water:
                 apply water breathing to loop-player for 4 seconds
+
+# ---------------------------------------------------------------- upar automático (segue o ramo que o jogador já começou)
+function modAutoNext(u: text) :: text:
+    set {_last} to {rp::%{_u}%::modlast}
+    if {_last} is set:
+        loop {modn::ids::*}:
+            set {_i} to loop-value
+            if {modn::%{_i}%::slot} is {_last}:
+                if modState({_u}, {_i}) is 1:
+                    return {_i}
+    # ramo atual acabou (ou não existe): prefere ramos onde já há algo desbloqueado
+    loop {modn::ids::*}:
+        set {_i} to loop-value
+        if modState({_u}, {_i}) is 1:
+            add {_i} to {_av::*}
+            set {_s} to {modn::%{_i}%::slot}
+            loop {modn::ids::*}:
+                set {_j} to loop-value-2
+                if {modn::%{_j}%::slot} is {_s}:
+                    if {rp::%{_u}%::modown::%{_j}%} is set:
+                        add {_i} to {_pref::*}
+                        stop loop
+    if size of {_pref::*} > 0:
+        return random element out of {_pref::*}
+    if size of {_av::*} > 0:
+        return random element out of {_av::*}
+    return ""
+
+function modAutoStep(p: player):
+    set {_uu} to uuid of {_p}
+    set {_u} to "%{_uu}%"
+    set {_n} to modAutoNext({_u})
+    if {_n} is "":
+        modToast({_p}, "gear", "Auto-upar", "Nada mais para desbloquear.")
+        modMenuTree({_p})
+        stop
+    set {_c} to {modn::%{_n}%::cost}
+    execute console command "minerpmenu cromo take %{_p}% %{_c}% modautoconfirm %{_p}% %{_n}%"
+
+command /modauto:
+    description: Interno - desbloqueia nós em sequência
+    executable by: players
+    trigger:
+        rpInit(player)
+        if modAllowed(player) is not true:
+            stop
+        modAutoStep(player)
+
+command /modautoconfirm <player> <text>:
+    description: Interno - confirma um passo do auto-upar (console)
+    executable by: console
+    trigger:
+        set {_id} to argument 2
+        set {_u} to uuid of argument 1
+        set {rp::%{_u}%::modown::%{_id}%} to true
+        set {rp::%{_u}%::modlast} to {modn::%{_id}%::slot}
+        set {-modsession::%{_u}%} to unix timestamp of now
+        set {_pl} to argument 1
+        set {_nm} to {modn::%{_id}%::name}
+        modToast({_pl}, {_id}, "Desbloqueada", {_nm})
+        modAutoStep({_pl})

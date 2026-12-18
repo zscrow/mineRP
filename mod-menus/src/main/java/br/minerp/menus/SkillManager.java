@@ -350,7 +350,7 @@ public final class SkillManager {
             case "barreira" -> shield(p, l, 12, 240, false);
             case "tesla" -> shield(p, l, 40, 400, true);
             case "propulsor" -> {
-                FLIGHT.put(p.getUUID(), now + 200);
+                FLIGHT.put(p.getUUID(), now + 400);
                 p.getAbilities().mayfly = true;
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();

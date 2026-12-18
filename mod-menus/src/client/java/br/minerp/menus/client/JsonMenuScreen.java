@@ -80,7 +80,7 @@ public class JsonMenuScreen extends Screen {
             camY = floatOf(pan, "cy", 0);
             zoom = floatOf(pan, "zoom", 1f);
             Keep k = keep;
-            if (k != null && k.id.equals(id) && System.currentTimeMillis() - k.at < 4000) {
+            if (k != null && k.id.equals(id) && System.currentTimeMillis() - k.at < 30000) {
                 camX = k.x;
                 camY = k.y;
                 zoom = k.zoom;

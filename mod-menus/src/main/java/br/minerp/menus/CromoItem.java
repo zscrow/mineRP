@@ -17,12 +17,12 @@ public class CromoItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("Peças de engrenagem, pistões e fios de cobre").withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.literal("catadas de máquinas quebradas.").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal("Liga de cromo polido e latão,").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal("cunhada nas fornalhas da Cidade de Vapor.").withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("O Cirurgião troca Cromos por").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("modificações corporais.").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("Cada Cromo paga uma peça: o Cirurgião").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("as troca por modificações do seu corpo.").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("» Moeda da Cidade de Vapor").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
+        tooltip.add(Component.literal("⚙ Moeda das Engrenagens").withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
     }
 }

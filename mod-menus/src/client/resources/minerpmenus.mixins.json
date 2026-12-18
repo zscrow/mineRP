@@ -4,7 +4,9 @@
   "package": "br.minerp.menus.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "AbstractClientPlayerMixin"
+    "AbstractClientPlayerMixin",
+    "EffectDurationMixin",
+    "GuiHeartsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

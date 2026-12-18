@@ -1,54 +1,48 @@
 package br.minerp.menus.client;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Corações extras ganhos com as modificações: a primeira fileira continua com o visual normal do Minecraft e
- * as fileiras de cima são redesenhadas com os corações mecânicos do mod.
+ * Barra de vida em camadas: os 20 primeiros pontos usam os corações normais do Minecraft; cada 20 pontos extras
+ * viram uma camada de corações do mod (cromo, latão, magenta) que vai "descascando" até voltar ao vermelho normal.
  */
 public final class HeartsHud {
 
-    private static final ResourceLocation CONTAINER = ResourceLocation.fromNamespaceAndPath("minerpmenus", "textures/gui/heart_container.png");
-    private static final ResourceLocation FULL = ResourceLocation.fromNamespaceAndPath("minerpmenus", "textures/gui/heart_full.png");
-    private static final ResourceLocation HALF = ResourceLocation.fromNamespaceAndPath("minerpmenus", "textures/gui/heart_half.png");
+    private static final ResourceLocation CONTAINER = ResourceLocation.withDefaultNamespace("hud/heart/container");
+    private static final ResourceLocation V_FULL = ResourceLocation.withDefaultNamespace("hud/heart/full");
+    private static final ResourceLocation V_HALF = ResourceLocation.withDefaultNamespace("hud/heart/half");
 
     private HeartsHud() {
     }
 
-    public static void draw(GuiGraphics g) {
-        Minecraft mc = Minecraft.getInstance();
-        Player p = mc.player;
-        if (p == null || mc.options.hideGui || mc.gameMode == null || !mc.gameMode.canHurtPlayer()) {
-            return;
+    private static ResourceLocation tex(boolean half, int tier) {
+        return ResourceLocation.fromNamespaceAndPath("minerpmenus", "textures/gui/heart_" + (half ? "half" : "full") + "_" + tier + ".png");
+    }
+
+    private static void heart(GuiGraphics g, int x, int y, int tier, boolean half) {
+        if (tier <= 0) {
+            g.blitSprite(half ? V_HALF : V_FULL, x, y, 9, 9);
+        } else {
+            g.blit(tex(half, Math.min(3, tier)), x, y, 9, 9, 0, 0, 9, 9, 9, 9);
         }
-        int maxHearts = Mth.ceil(p.getMaxHealth() / 2.0f);
-        if (maxHearts <= 10) {
-            return;
-        }
-        int absorbHearts = Mth.ceil(p.getAbsorptionAmount() / 2.0f);
-        int rows = Mth.ceil((maxHearts + absorbHearts) / 10.0f);
-        int rowHeight = Math.max(10 - (rows - 2), 3);
-        int baseX = g.guiWidth() / 2 - 91;
-        int baseY = g.guiHeight() - 39;
-        float health = p.getHealth();
-        long t = System.currentTimeMillis();
-        for (int i = maxHearts - 1; i >= 10; i--) {
-            int x = baseX + (i % 10) * 8;
-            int y = baseY - (i / 10) * rowHeight;
-            g.blit(CONTAINER, x, y, 9, 9, 0, 0, 9, 9, 9, 9);
-            int hp = i * 2;
-            if (health >= hp + 2) {
-                g.blit(FULL, x, y, 9, 9, 0, 0, 9, 9, 9, 9);
-            } else if (health >= hp + 1) {
-                g.blit(HALF, x, y, 9, 9, 0, 0, 9, 9, 9, 9);
+    }
+
+    public static void draw(GuiGraphics g, Player p, int x, int y) {
+        float h = Math.max(0f, p.getHealth());
+        int tier = h <= 20f ? 0 : (int) Math.ceil(h / 20f) - 1;
+        float v = h - 20f * tier;
+        for (int i = 0; i < 10; i++) {
+            int hx = x + i * 8;
+            g.blitSprite(CONTAINER, hx, y, 9, 9);
+            if (tier > 0) {
+                heart(g, hx, y, tier - 1, false); // camada de baixo, cheia
             }
-            // pulsinho de brilho na ponta da vida
-            if (health >= hp + 1 && health < hp + 3 && ((t / 400) % 2 == 0)) {
-                g.fill(x + 3, y + 3, x + 4, y + 4, 0xFFFFF2C4);
+            if (v >= 2 * i + 2) {
+                heart(g, hx, y, tier, false);
+            } else if (v >= 2 * i + 1) {
+                heart(g, hx, y, tier, true);
             }
         }
     }
