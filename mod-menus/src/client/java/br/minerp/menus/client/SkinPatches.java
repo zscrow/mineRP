@@ -18,12 +18,22 @@ public final class SkinPatches {
     private int style = 1;
     private int ox = 0;
     private int oy = 0;
+    private boolean overlay;
 
     private enum C { BASE, HI, LO, EDGE, GLOW, ACC, RED }
 
     private SkinPatches(NativeImage img) {
         this.img = img;
         this.s = Math.max(1, img.getWidth() / 64);
+    }
+
+    /** Textura só com as peças (transparente no resto), no mesmo layout da skin: vira uma "armadura" por cima do corpo. */
+    public static NativeImage overlay(int[] lv, int[] st) {
+        NativeImage img = new NativeImage(64, 64, true);
+        SkinPatches p = new SkinPatches(img);
+        p.overlay = true;
+        p.paintAll(lv, st);
+        return img;
     }
 
     /** Aplica as peças (ordem de PartsState.KEYS: head, brain, torso, heart, arms, legs). */
@@ -34,6 +44,11 @@ public final class SkinPatches {
             if (lv[4] > 0) { p.clear(40, 32, 16, 16); p.clear(48, 48, 16, 16); }
             if (lv[5] > 0) { p.clear(0, 32, 16, 16); p.clear(0, 48, 16, 16); }
         }
+        p.paintAll(lv, st);
+    }
+
+    private void paintAll(int[] lv, int[] st) {
+        SkinPatches p = this;
         for (int level = 1; level <= 5; level++) {
             p.style = st[0]; p.ox = 32; p.oy = 0;
             if (lv[0] >= level) p.head(level);
@@ -322,10 +337,10 @@ public final class SkinPatches {
             for (int dx = 0; dx < s; dx++) {
                 int a = x * s + dx;
                 int b = y * s + dy;
-                if (inside(a, b) && alpha(img.getPixelRGBA(a, b)) > 0) {
+                if (inside(a, b) && (overlay || alpha(img.getPixelRGBA(a, b)) > 0)) {
                     img.setPixelRGBA(a, b, color);
                 }
-                if (ox != 0 || oy != 0) {
+                if (!overlay && (ox != 0 || oy != 0)) {
                     int qa = (x + ox) * s + dx;
                     int qb = (y + oy) * s + dy;
                     if (inside(qa, qb) && alpha(img.getPixelRGBA(qa, qb)) > 0) {

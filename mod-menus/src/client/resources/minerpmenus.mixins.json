@@ -6,7 +6,8 @@
   "client": [
     "AbstractClientPlayerMixin",
     "EffectDurationMixin",
-    "GuiHeartsMixin"
+    "GuiHeartsMixin",
+    "GuiEffectsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

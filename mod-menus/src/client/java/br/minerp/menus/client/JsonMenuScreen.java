@@ -79,8 +79,16 @@ public class JsonMenuScreen extends Screen {
             camX = floatOf(pan, "cx", 0);
             camY = floatOf(pan, "cy", 0);
             zoom = floatOf(pan, "zoom", 1f);
-            Keep k = keep;
-            if (k != null && k.id.equals(id) && System.currentTimeMillis() - k.at < 30000) {
+        }
+    }
+
+    private boolean keepApplied;
+
+    private void applyKeep() {
+        Keep k = keep;
+        if (!keepApplied && pan != null) {
+            keepApplied = true;
+            if (k != null && k.id.equals(menuId) && System.currentTimeMillis() - k.at < 60000) {
                 camX = k.x;
                 camY = k.y;
                 zoom = k.zoom;
@@ -98,6 +106,7 @@ public class JsonMenuScreen extends Screen {
 
     @Override
     protected void init() {
+        applyKeep();
         float fit = Math.min((width - 8f) / vw, (height - 8f) / vh);
         scale = Math.max(0.25f, Math.min(fit, floatOf(def, "maxScale", 1f)));
         ox = Math.round((width - vw * scale) / 2f);
