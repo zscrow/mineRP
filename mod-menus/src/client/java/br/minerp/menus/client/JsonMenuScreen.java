@@ -37,6 +37,11 @@ public class JsonMenuScreen extends Screen {
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z0-9_]+)}");
     private static final Pattern CONDITION = Pattern.compile("^\\s*([A-Za-z0-9_]+)\\s*(>=|<=|==|!=|>|<)\\s*(-?[0-9.]+)\\s*$");
 
+    private record Keep(String id, float x, float y, float zoom, long at) {
+    }
+
+    private static Keep keep;
+    private final String menuId;
     private final JsonObject def;
     private final Map<String, String> data;
     private final int vw;
@@ -64,6 +69,7 @@ public class JsonMenuScreen extends Screen {
 
     public JsonMenuScreen(String id, JsonObject def, Map<String, String> data) {
         super(Component.literal(str(def, "title", id)));
+        this.menuId = id;
         this.def = def;
         this.data = data;
         this.vw = intOf(def, "width", 320);
@@ -73,7 +79,21 @@ public class JsonMenuScreen extends Screen {
             camX = floatOf(pan, "cx", 0);
             camY = floatOf(pan, "cy", 0);
             zoom = floatOf(pan, "zoom", 1f);
+            Keep k = keep;
+            if (k != null && k.id.equals(id) && System.currentTimeMillis() - k.at < 4000) {
+                camX = k.x;
+                camY = k.y;
+                zoom = k.zoom;
+            }
         }
+    }
+
+    @Override
+    public void removed() {
+        if (pan != null) {
+            keep = new Keep(menuId, camX, camY, zoom, System.currentTimeMillis());
+        }
+        super.removed();
     }
 
     @Override

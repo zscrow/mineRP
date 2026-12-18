@@ -61,6 +61,7 @@ function makeIcons(Img, hex, encodePng, outDir, nodes) {
   };
   const FXCOL = { nv: hex('#7ee0ff'), wb: hex('#5aa7ff'), fire: hex('#ff7a1a'), proj: hex('#c8d0d8'), red: hex('#c8d0d8'), fall: hex('#a8e6a0'), hp: RED, regen: RED, xp: hex('#b6ff5a'), speed: hex('#ffe27a'), jump: hex('#a8e6a0'), dmg: hex('#ff9a3c'), haste: hex('#ffd27a') };
 
+  makeIcons.GLYPHS = { G, A, FXCOL, COL, INK, BG, RIMS };
   for (const n of nodes) {
     const img = new Img(16, 16);
     const kind = n.kind;

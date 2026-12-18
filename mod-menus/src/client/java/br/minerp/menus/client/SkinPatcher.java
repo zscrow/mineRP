@@ -39,7 +39,7 @@ public final class SkinPatcher {
         if (skin == null || !RenderSystem.isOnRenderThread()) {
             return skin;
         }
-        int[] lv = PartsState.get(id);
+        int[] lv = SkinOption.enabled() ? PartsState.get(id) : null;
         boolean any = false;
         if (lv != null) {
             for (int v : lv) {

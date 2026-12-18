@@ -64,6 +64,15 @@ public class MinerpMenus implements ModInitializer {
                     .icon(() -> new ItemStack(CROMO))
                     .displayItems((params, out) -> out.accept(CROMO)).build());
 
+    /** Pop-up estilizado no canto da tela do jogador. */
+    public static void toast(ServerPlayer p, String icon, String title, String text) {
+        if (ServerPlayNetworking.canSend(p, ToastPayload.TYPE)) {
+            ServerPlayNetworking.send(p, new ToastPayload(icon, title, text));
+        } else {
+            p.sendSystemMessage(Component.literal("§6" + title + " §7" + text));
+        }
+    }
+
     public static int countCromos(ServerPlayer p) {
         int n = 0;
         Inventory inv = p.getInventory();
@@ -81,7 +90,9 @@ public class MinerpMenus implements ModInitializer {
         FabricDefaultAttributeRegistry.register(NPC, Mob.createMobAttributes());
         PayloadTypeRegistry.playS2C().register(PartsPayload.TYPE, PartsPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SkillHudPayload.TYPE, SkillHudPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(ToastPayload.TYPE, ToastPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(SkillKeyPayload.TYPE, SkillKeyPayload.CODEC);
+        FxParticles.init();
         SkillManager.init();
         ServerPlayNetworking.registerGlobalReceiver(SkillKeyPayload.TYPE, (payload, ctx) ->
                 ctx.server().execute(() -> SkillManager.cast(ctx.player(), payload.slot())));
@@ -143,6 +154,15 @@ public class MinerpMenus implements ModInitializer {
                                         .then(Commands.argument("qtd", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 2304))
                                                 .then(Commands.argument("depois", StringArgumentType.greedyString())
                                                         .executes(MinerpMenus::cromoTake))))))
+                .then(Commands.literal("toast")
+                        .then(Commands.argument("alvo", EntityArgument.player())
+                                .then(Commands.argument("icone", StringArgumentType.word())
+                                        .then(Commands.argument("texto", StringArgumentType.greedyString())
+                                                .executes(ctx -> {
+                                                    String[] tt = StringArgumentType.getString(ctx, "texto").split("\\|", 2);
+                                                    toast(EntityArgument.getPlayer(ctx, "alvo"), StringArgumentType.getString(ctx, "icone"), tt[0].trim(), tt.length > 1 ? tt[1].trim() : "");
+                                                    return 1;
+                                                })))))
                 .then(Commands.literal("skills")
                         .then(Commands.argument("alvo", EntityArgument.player())
                                 .then(Commands.argument("lista", StringArgumentType.greedyString())
@@ -211,7 +231,7 @@ public class MinerpMenus implements ModInitializer {
         int q = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "qtd");
         String then = StringArgumentType.getString(ctx, "depois");
         if (countCromos(t) < q) {
-            t.sendSystemMessage(Component.literal("§cVocê precisa de §b" + q + " Cromo(s)§c."));
+            toast(t, "cromo", "Cromos insuficientes", "Você precisa de " + q + " (tem " + countCromos(t) + ")");
             return 0;
         }
         int left = q;

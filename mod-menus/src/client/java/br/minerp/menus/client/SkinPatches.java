@@ -62,14 +62,11 @@ public final class SkinPatches {
                 hline(16, 13, 4, C.LO);
             }
             case 4 -> {
-                band(0, 9, 32, 1);
+                band(8, 9, 8, 1);
                 px(10, 9, C.GLOW);
                 px(13, 9, C.GLOW);
             }
             default -> {
-                plate(8, 0, 8, 3);
-                px(11, 1, C.GLOW);
-                px(12, 1, C.GLOW);
                 px(10, 12, C.GLOW);
                 px(13, 12, C.GLOW);
             }
@@ -96,7 +93,6 @@ public final class SkinPatches {
                 px(6, 8, C.GLOW);
                 px(17, 8, C.GLOW);
                 px(22, 8, C.GLOW);
-                hline(9, 0, 6, C.HI);
             }
         }
     }
@@ -217,61 +213,36 @@ public final class SkinPatches {
 
     // ================================================================== formas por estilo
 
-    /** Placa: s1 chanfrada com rebites, s2 de cantos cortados, s3 painel escuro com circuito. */
+    /** Placa limpa: contorno escuro, miolo liso e um fio de luz no topo. s2 tem cantos cortados; s3 tem um ponto brilhante. */
     private void plate(int x, int y, int w, int h) {
         for (int j = 0; j < h; j++) {
             for (int i = 0; i < w; i++) {
                 boolean top = j == 0, left = i == 0, bottom = j == h - 1, right = i == w - 1;
-                boolean corner = (top || bottom) && (left || right);
-                C c = C.BASE;
-                if (style == 2) {
-                    if (corner && w > 3 && h > 3) continue;
-                    c = (top || left) ? C.HI : (bottom || right) ? C.LO : C.BASE;
-                    if ((top || left || bottom || right) && w > 2 && h > 2 && c == C.BASE) c = C.LO;
-                } else if (style == 3) {
-                    c = (top || left || bottom || right) ? C.EDGE : C.BASE;
-                    if (j == h / 2 && i > 0 && i < w - 1 && w >= 5) c = C.GLOW;
-                } else {
-                    c = (top || left) ? C.HI : (bottom || right) ? C.LO : C.BASE;
-                    if (w >= 4 && h >= 4 && ((i == 1 && j == 1) || (i == w - 2 && j == 1) || (i == 1 && j == h - 2) || (i == w - 2 && j == h - 2))) c = C.EDGE;
-                }
+                boolean border = top || left || bottom || right;
+                if (style == 2 && (top || bottom) && (left || right) && w > 2 && h > 2) continue;
+                C c = border ? C.EDGE : (j == 1 ? C.HI : C.BASE);
+                if (h <= 2) c = top ? C.HI : C.LO;
                 px(x + i, y + j, c);
             }
         }
+        if (style == 3 && w >= 3 && h >= 3) px(x + w - 2, y + h - 2, C.GLOW);
     }
 
-    /** Faixa horizontal que dá a volta (colunas x..x+w, h linhas). */
+    /** Faixa lisa que dá a volta: linha clara em cima, escura embaixo. */
     private void band(int x, int y, int w, int h) {
         for (int j = 0; j < h; j++) {
             for (int i = 0; i < w; i++) {
-                C c;
-                if (style == 2) {
-                    c = (j == 0) ? C.HI : C.BASE;
-                    if (j == h - 1 && h > 1) c = C.LO;
-                } else if (style == 3) {
-                    c = (j == h - 1) ? C.GLOW : C.EDGE;
-                    if (h == 1) c = (i % 2 == 0) ? C.GLOW : C.EDGE;
-                } else {
-                    c = (j == 0) ? C.HI : (j == h - 1 && h > 1) ? C.LO : C.BASE;
-                    if (i % 4 == 2 && h > 1 && j == 1) c = C.EDGE;
-                }
+                C c = (j == 0) ? C.HI : (j == h - 1) ? (style == 3 ? C.GLOW : C.LO) : C.BASE;
+                if (h == 1) c = style == 3 ? C.EDGE : C.HI;
                 px(x + i, y + j, c);
             }
         }
     }
 
-    /** Cano/cabo vertical com juntas (s1 aço, s2 cobre com anéis, s3 cabo tracejado brilhante). */
+    /** Cano fino (1px): aço, cobre ou cabo com luzinhas. */
     private void vpipe(int x, int y, int len) {
         for (int j = 0; j < len; j++) {
-            if (style == 3) {
-                px(x, y + j, j % 2 == 0 ? C.GLOW : C.EDGE);
-            } else if (style == 2) {
-                px(x, y + j, j % 3 == 0 ? C.EDGE : C.ACC);
-                px(x + 1, y + j, j % 3 == 0 ? C.EDGE : C.LO);
-            } else {
-                px(x, y + j, j % 4 == 3 ? C.EDGE : C.HI);
-                px(x + 1, y + j, j % 4 == 3 ? C.EDGE : C.LO);
-            }
+            px(x, y + j, style == 3 ? (j % 4 == 2 ? C.GLOW : C.EDGE) : style == 2 ? C.ACC : C.HI);
         }
     }
 
@@ -353,12 +324,16 @@ public final class SkinPatches {
                     int qa = (x + ox) * s + dx;
                     int qb = (y + oy) * s + dy;
                     if (inside(qa, qb) && alpha(img.getPixelRGBA(qa, qb)) > 0) {
-                        img.setPixelRGBA(qa, qb, color); // camada externa recebe o mesmo remendo (compatível com 3D layers)
+                        // Com Skin Layers 3D a camada externa vira bloquinhos: pintar nela cria relevo estranho. Então abrimos
+                        // um buraco no pixel externo e o remendo da camada de baixo aparece limpo.
+                        img.setPixelRGBA(qa, qb, LAYERS3D ? 0 : color);
                     }
                 }
             }
         }
     }
+
+    private static final boolean LAYERS3D = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("skinlayers3d");
 
     private boolean inside(int x, int y) {
         return x >= 0 && y >= 0 && x < img.getWidth() && y < img.getHeight();
@@ -402,6 +377,6 @@ public final class SkinPatches {
         if (c == C.GLOW || c == C.RED) {
             return abgr(base);
         }
-        return abgr(shade(base, noise * 2));
+        return abgr(shade(base, noise));
     }
 }

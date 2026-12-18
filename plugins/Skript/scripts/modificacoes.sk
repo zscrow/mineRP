@@ -100,6 +100,10 @@ function modSync(p: player):
     execute console command "minerpmenu parts %{_p}% %{_d}%"
     execute console command "minerpmenu skills %{_p}% %{_a}%"
 
+# Pop-up estilizado no canto da tela (feito pelo mod). icone = id de modificação, "cromo" ou "gear".
+function modToast(p: player, i: text, t: text, x: text):
+    execute console command "minerpmenu toast %{_p}% %{_i}% %{_t}%|%{_x}%"
+
 # ---------------------------------------------------------------- menus
 function modMenuTree(p: player):
     set {_u} to uuid of {_p}
@@ -138,7 +142,7 @@ function modAllowed(p: player) :: boolean:
     set {_t} to {-modsession::%uuid of {_p}%} ? 0
     if (unix timestamp of now) - {_t} < 600:
         return true
-    send "&cProcure o &eCirurgião &cpara mexer nas modificações." to {_p}
+    modToast({_p}, "gear", "Cirurgião", "Procure o Cirurgião para mexer nas modificações.")
     return false
 
 # ---------------------------------------------------------------- comandos
@@ -189,7 +193,7 @@ command /modno <text>:
             stop
         set {_u} to uuid of player
         if modState({_u}, {_id}) is not 1:
-            send "&cVocê só pode desbloquear modificações ligadas a uma que já tenha." to player
+            modToast(player, "gear", "Bloqueada", "Desbloqueie uma modificação vizinha antes.")
             stop
         set {_c} to {modn::%{_id}%::cost}
         execute console command "minerpmenu cromo take %player% %{_c}% modnoconfirm %player% %{_id}%"
@@ -203,7 +207,9 @@ command /modnoconfirm <player> <text>:
         set {rp::%{_u}%::modown::%{_id}%} to true
         set {-modsession::%{_u}%} to unix timestamp of now
         play sound "block.anvil.use" with volume 0.6 to argument 1
-        send "&6⚙ &e%{modn::%{_id}%::name}% &7desbloqueada! &8(equipe no Equipamento)" to argument 1
+        set {_pl} to argument 1
+        set {_nm} to {modn::%{_id}%::name}
+        modToast({_pl}, {_id}, "Desbloqueada", {_nm})
         modMenuTree(argument 1)
 
 command /modeq <text>:
@@ -222,10 +228,10 @@ command /modeq <text>:
         set {_s} to modState({_u}, {_id})
         if {_s} is 3:
             delete {rp::%{_u}%::modeq::%{_slot}%::%{_t}%}
-            send "&e%{modn::%{_id}%::name}% &7removida." to player
+            modToast(player, {_id}, "Removida", {modn::%{_id}%::name})
         else if {_s} is 2:
             set {rp::%{_u}%::modeq::%{_slot}%::%{_t}%} to {_id}
-            send "&e%{modn::%{_id}%::name}% &aequipada." to player
+            modToast(player, {_id}, "Equipada", {modn::%{_id}%::name})
         else:
             stop
         modApply(player)
@@ -287,14 +293,14 @@ command /visao:
     trigger:
         set {_u} to uuid of player
         if modFx({_u}, "nv") <= 0:
-            send "&cVocê precisa de uma modificação passiva de cabeça com visão noturna." to player
+            modToast(player, "gear", "Visão noturna", "Equipe uma passiva de cabeça com visão noturna.")
             stop
         if {nv::%uuid of player%} is true:
             set {nv::%uuid of player%} to false
-            send "&7Visão noturna &cdesligada&7." to player
+            modToast(player, "head_1", "Visão noturna", "Desligada")
         else:
             set {nv::%uuid of player%} to true
-            send "&7Visão noturna &aligada&7." to player
+            modToast(player, "head_1", "Visão noturna", "Ligada")
         modApply(player)
 
 # O NPC (entidade do mod Minerp Menus) chama este comando quando clicam nele.
@@ -307,7 +313,7 @@ command /npcclick <player> <text>:
             set {-modsession::%uuid of argument 1%} to unix timestamp of now
             delete {-modsel::%uuid of argument 1%}
             play sound "block.piston.extend" with volume 0.7 to argument 1
-            send "&6⚙ &eDr. Engrenagem: &7Deixe eu ver essas peças..." to argument 1
+            modToast(argument 1, "gear", "Dr. Engrenagem", "Deixe eu ver essas peças...")
             modMenuEquip(argument 1)
 
 command /cirurgiao <text>:
@@ -368,7 +374,7 @@ on death:
     if victim is a zombie or skeleton or creeper or spider or witch or slime or phantom or enderman or drowned or husk or stray or pillager:
         chance of 6%
         execute console command "minerpmenu cromo give %attacker% 1"
-        send "&6⚙ &7Você encontrou um &bCromo&7 entre as peças!" to attacker
+        modToast(attacker, "cromo", "Cromo encontrado", "+1 entre as peças")
 
 # Coração regenera; cabeça com respiração aquática respira debaixo d'água.
 every 1 second:

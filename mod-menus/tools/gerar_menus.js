@@ -64,10 +64,10 @@ console.log('menus gerados: perfil');
   const KEYS = { head: 'Z', brain: 'X', torso: 'C', heart: 'V', arms: 'B', legs: 'N' };
   const W = { world: true };
   const gearsHeader = (m) => {
-    m.push({ type: 'image', texture: T('gear_l.png'), x: 14, y: 11, w: 20, h: 20, spin: 14 });
-    m.push({ type: 'image', texture: T('gear_l.png'), x: 286, y: 11, w: 20, h: 20, spin: -14 });
-    m.push({ type: 'image', texture: T('gear_s.png'), x: 34, y: 21, w: 12, h: 12, spin: -28 });
-    m.push({ type: 'image', texture: T('gear_s.png'), x: 274, y: 21, w: 12, h: 12, spin: 28 });
+    m.push({ type: 'image', texture: T('gear_l.png'), x: 14, y: 11, w: 20, h: 20, tw: 64, th: 64, spin: 12 });
+    m.push({ type: 'image', texture: T('gear_l.png'), x: 286, y: 11, w: 20, h: 20, tw: 64, th: 64, spin: -12 });
+    m.push({ type: 'image', texture: T('gear_s.png'), x: 36, y: 20, w: 12, h: 12, tw: 64, th: 64, spin: -24 });
+    m.push({ type: 'image', texture: T('gear_s.png'), x: 272, y: 20, w: 12, h: 12, tw: 64, th: 64, spin: 24 });
   };
   const kindLabel = (n) => (n.kind === 'm' ? '&d★ SKILL MASTER (ativa • tecla ' + KEYS[n.slot] + ')' : n.kind === 'a' ? '&6Ativa • tecla ' + KEYS[n.slot] + ' • recarga ' + n.cd + 's' : '&bPassiva');
   const tipOf = (n) => '&e' + n.name + '\\n' + kindLabel(n) + '\\n&8' + n.slotName + '\\n&7' + n.desc;
@@ -104,8 +104,9 @@ console.log('menus gerados: perfil');
     }
     gearsHeader(m);
     m.push(text(160, 14, 'ÁRVORE DE MODIFICAÇÕES', { align: 'center', scale: 1.05, color: GOLD }));
-    m.push(text(16, 190, '&7Aqui você apenas &bDESBLOQUEIA&7. Quem equipa é o menu Equipamento.', { scale: 0.7, color: '#BFA77A' }));
-    m.push(text(16, 202, '&7Arraste: mover • Roda: zoom • ★ = skill master (fim de cada teia)', { scale: 0.7, color: '#BFA77A' }));
+    m.push(text(16, 188, '&7Desbloqueie modificações gastando Cromos.', { scale: 0.8, color: '#BFA77A' }));
+    m.push(text(16, 200, '&7Arraste para mover • roda do mouse para o zoom.', { scale: 0.7, color: '#8f7a55' }));
+    m.push(btn(292, 186, 16, '?', 'menu:ajuda_arvore', { h: 16, tooltip: '&eClique para ver como funciona' }));
     m.push(text(16, 219, '&7Cromos: &b{cromos}', { scale: 0.9 }));
     m.push(btn(150, 212, 80, 'EQUIPAMENTO', 'command:modequip'));
     m.push(btn(236, 212, 72, 'FECHAR', 'close'));
@@ -125,7 +126,6 @@ console.log('menus gerados: perfil');
     const slotXY = {};
     const code = (slot, t) => 1 + SLOTS.findIndex((s) => s[0] === slot) * 2 + (t === 'a' ? 1 : 0);
     const NAME = Object.fromEntries(SLOTS.map((s) => [s[0], s[1]]));
-    m.push({ type: 'steam', x: 118, y: 44, w: 84, h: 106, count: 9, period: 5200 });
     m.push({ type: 'playermodel', x: 120, y: 44, w: 80, h: 104, scale: 46 });
     m.push(text(160, 148, '&7Sua aparência atual', { align: 'center', scale: 0.55, color: '#BFA77A' }));
     for (const [slot, col, row] of LAYOUT) {
@@ -155,9 +155,8 @@ console.log('menus gerados: perfil');
     }
 
     // painel de escolha
-    m.push(text(18, 163, '&7Clique em um slot acima para escolher a habilidade que você desbloqueou.', { scale: 0.7, color: '#BFA77A', if: 'sel==0' }));
-    m.push(text(18, 176, '&7Habilidades &8bloqueadas&7 ficam escuras: desbloqueie na &bÁrvore&7.', { scale: 0.7, color: '#BFA77A', if: 'sel==0' }));
-    m.push(text(18, 189, '&7Em cada parte: slot do meio = &bPASSIVA&7, slot da direita = &6ATIVA &7(teclas Z X C V B N).', { scale: 0.7, color: '#BFA77A', if: 'sel==0' }));
+    m.push(text(18, 168, '&7Equipe aqui as modificações que você desbloqueou.', { scale: 0.8, color: '#BFA77A', if: 'sel==0' }));
+    m.push(text(18, 182, '&7Clique em um slot para escolher.', { scale: 0.8, color: '#BFA77A', if: 'sel==0' }));
     for (const [slot] of LAYOUT) {
       for (const t of ['p', 'a']) {
         const c = code(slot, t);
@@ -178,6 +177,8 @@ console.log('menus gerados: perfil');
     gearsHeader(m);
     m.push(text(160, 14, 'MODIFICAÇÕES CORPORAIS', { align: 'center', scale: 1.05, color: GOLD }));
     m.push(text(236, 163, '&7Cromos: &b{cromos}', { scale: 0.8 }));
+    m.push(btn(18, 200, 96, 'SKIN CROMO', 'command:minerpskin', { h: 14, tooltip: '&7Liga/desliga as peças na sua skin (desligado por padrão)' }));
+    m.push(btn(284, 158, 16, '?', 'menu:ajuda_equipamento', { h: 16, tooltip: '&eClique para ver como funciona' }));
     m.push(btn(228, 176, 76, 'ÁRVORE', 'command:modtree'));
     m.push(btn(228, 197, 76, 'FECHAR', 'close'));
     fs.writeFileSync(path.join(OUT, 'equipamento.json'), JSON.stringify({
@@ -186,6 +187,48 @@ console.log('menus gerados: perfil');
       elements: m,
     }) + '\n');
   }
+  const helpMenu = (id, title, lines, back) => {
+    const m = [];
+    gearsHeader(m);
+    m.push(text(160, 14, title, { align: 'center', scale: 1.05, color: GOLD }));
+    let y = 46;
+    for (const l of lines) {
+      if (l === '') { y += 5; continue; }
+      m.push(text(20, y, l, { scale: 0.8, color: l.startsWith('&e') ? GOLD : '#D9C9A3', lineHeight: 9 }));
+      y += 11;
+    }
+    m.push(btn(110, 190, 100, 'VOLTAR', 'menu:' + back));
+    fs.writeFileSync(path.join(OUT, id + '.json'), JSON.stringify({ title, width: 320, height: 230, maxScale: 2, background: { texture: T('tree_bg.png'), tw: 320, th: 230 }, elements: m }) + '\n');
+  };
+  helpMenu('ajuda_equipamento', 'COMO FUNCIONA O EQUIPAMENTO', [
+    '&eCada parte do corpo tem 3 coisas:',
+    '• ESTILO: a cor/forma das peças na sua skin (Aço, Latão, Cromo).',
+    '• PASSIVA: bônus que vale o tempo todo (vida, dano, velocidade...).',
+    '• ATIVA: um poder que você dispara apertando uma tecla.',
+    '',
+    '&eTeclas das habilidades ativas:',
+    'Z cabeça • X cérebro • C torso • V coração • B braços • N pernas.',
+    '',
+    '&eComo equipar:',
+    'Clique num slot e escolha, na lista de baixo, uma modificação que',
+    'você já desbloqueou. Clique de novo nela para tirar.',
+    'Para desbloquear mais, vá em ÁRVORE (cada uma custa Cromos).',
+  ], 'equipamento');
+  helpMenu('ajuda_arvore', 'COMO FUNCIONA A ÁRVORE', [
+    '&eA árvore serve só para DESBLOQUEAR modificações.',
+    'Para usar uma, equipe-a no menu EQUIPAMENTO.',
+    '',
+    '&eComo desbloquear:',
+    '• Comece pelas modificações ao redor do personagem.',
+    '• Só dá para desbloquear uma que esteja ligada a outra já sua.',
+    '• Cada uma custa Cromos (o preço aparece ao passar o mouse).',
+    '',
+    '&eTipos:',
+    '• Círculo azul = PASSIVA  • Losango laranja = ATIVA (tecla).',
+    '• ★ Estrela dourada = SKILL MASTER: a mais forte de cada parte.',
+    '',
+    'Arraste para mover o mapa e use a roda do mouse para dar zoom.',
+  ], 'modificacoes');
   console.log('menus de modificação gerados (' + nodes.length + ' nós)');
 
   // dados para o Skript

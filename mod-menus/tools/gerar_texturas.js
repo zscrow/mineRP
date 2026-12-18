@@ -155,11 +155,12 @@ function noiseBg(img, x0, y0, w, h) {
     }
   }
 }
-function header(img, w) {
+function header(img, w, gears = true) {
   img.rect(8, 8, w - 16, 26, C.ink);
   img.rect(9, 9, w - 18, 24, mix(C.dark1, C.dk, 0.35));
   img.hline(8, 34, w - 16, C.brass);
   img.hline(8, 35, w - 16, C.lo);
+  if (!gears) return;
   gear(img, 24, 21, 7, 8, C.mid, C.dark1);
   gear(img, w - 24, 21, 7, 8, C.mid, C.dark1);
   gear(img, 40, 27, 4, 6, C.lo, C.dark1);
@@ -167,12 +168,12 @@ function header(img, w) {
 }
 
 // ---------------------------------------------------------------- fundos
-function backgroundBase(w, h) {
+function backgroundBase(w, h, gears = true) {
   const img = new Img(w, h);
   noiseBg(img, 0, 0, w, h);
   frame(img, 0, 0, w, h);
   // interior escuro dentro da moldura
-  header(img, w);
+  header(img, w, gears);
   rivet(img, 10, 10); rivet(img, w - 11, 10); rivet(img, 10, h - 11); rivet(img, w - 11, h - 11);
   return img;
 }
@@ -282,7 +283,7 @@ plus(true).save('plus_hover.png');
 
 // ---------------------------------------------------------------- árvore de modificações 320x230
 {
-  const img = backgroundBase(320, 230);
+  const img = backgroundBase(320, 230, false);
   panel(img, 12, 40, 296, 140);
   img.save('tree_bg.png');
 
@@ -324,7 +325,7 @@ plus(true).save('plus_hover.png');
   for (const k of ['p', 'a', 'm']) for (const s of ['locked', 'avail', 'owned']) node(k, s).save('node_' + k + '_' + s + '.png');
 
   // fundo do menu de equipamento (320x230)
-  const e = backgroundBase(320, 230);
+  const e = backgroundBase(320, 230, false);
   panel(e, 112, 40, 96, 114);        // personagem
   panel(e, 12, 40, 96, 114);         // coluna esquerda
   panel(e, 212, 40, 96, 114);        // coluna direita
@@ -346,9 +347,30 @@ plus(true).save('plus_hover.png');
   for (const k of ['empty', 'hover', 'sel', 'on', 'locked']) slot(k).save('slot_' + k + '.png');
   new Img(24, 24).save('blank.png');
 
-  // engrenagens que giram no cabeçalho
-  const gl = new Img(20, 20); gear(gl, 10, 10, 7, 8, C.mid, C.dark1); gl.save('gear_l.png');
-  const gs = new Img(12, 12); gear(gs, 6, 6, 3, 6, C.lo, C.dark1); gs.save('gear_s.png');
+  // engrenagens que giram no cabeçalho: 64x64 suavizadas
+  function bigGear(teeth, base, rim) {
+    const N = 64, g = new Img(N, N), SS = 4;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let hit = 0, shade = 0;
+      for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
+        const px = x + (sx + 0.5) / SS - N / 2, py = y + (sy + 0.5) / SS - N / 2;
+        const r = Math.hypot(px, py), ang = Math.atan2(py, px);
+        const tooth = (Math.sin(ang * teeth) > -0.15) ? 1 : 0;
+        const R = 21 + tooth * 8;
+        if (r <= R && r >= 9) { hit++; shade += r > 19 ? 1 : r < 13 ? 2 : 0; }
+      }
+      if (!hit) continue;
+      const cov = hit / (SS * SS);
+      const tone = shade / hit > 1 ? mix(base, [0, 0, 0, 255], 0.45) : shade / hit > 0.5 ? rim : base;
+      g.px(x, y, [tone[0], tone[1], tone[2], Math.round(255 * cov)]);
+    }
+    // raios
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; for (let r = 10; r < 20; r++) for (let w = -1; w <= 1; w++) g.px(32 + Math.cos(a) * r - Math.sin(a) * w, 32 + Math.sin(a) * r + Math.cos(a) * w, mix(base, [0, 0, 0, 255], 0.3)); }
+    return g;
+  }
+  bigGear(10, C.mid, C.hi).save('gear_l.png');
+  bigGear(8, C.lo, C.mid).save('gear_s.png');
+  for (const n of ['gear_l.png', 'gear_s.png']) fs.writeFileSync(path.join(OUT, n + '.mcmeta'), '{"texture":{"blur":true}}');
 }
 
 // ---------------------------------------------------------------- NPC: banner, engrenagem e skin do Cirurgião
@@ -493,4 +515,174 @@ plus(true).save('plus_hover.png');
   const { makeIcons } = require('./icones.js');
   const { nodes } = require('./mods_data.js');
   makeIcons(Img, hex, encodePng, path.join(OUT, 'icons'), nodes);
+}
+
+// ---------------------------------------------------------------- roda de habilidades (160x160, suavizada) e brilho
+{
+  const N = 160, SS = 3;
+  const w = new Img(N, N);
+  const BRASS = C.brass, HI = C.hi, LO = C.lo;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let r = 0, g = 0, b = 0, a = 0;
+    for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
+      const px = x + (sx + 0.5) / SS - N / 2, py = y + (sy + 0.5) / SS - N / 2;
+      const d = Math.hypot(px, py);
+      let c = null;
+      if (d <= 78 && d >= 74) c = d > 76.5 ? C.ink : HI;                 // aro externo
+      else if (d < 74 && d >= 70) c = d > 72 ? BRASS : LO;                // aro de latão
+      else if (d < 70 && d >= 28) {                                         // corpo escuro
+        c = [20, 14, 9, 235];
+        const ang = (Math.atan2(py, px) * 180 / Math.PI + 360 + 30) % 60;  // divisórias a cada 60° (entre os setores)
+        if (ang < 1.1 && d > 32) c = [BRASS[0], BRASS[1], BRASS[2], 255];
+        if (d > 66) c = [34, 24, 14, 240];
+        if (d < 31) c = [BRASS[0], BRASS[1], BRASS[2], 255];
+      } else if (d < 28 && d >= 24) c = d > 26 ? BRASS : LO;               // aro central
+      else if (d < 24) c = [14, 10, 6, 245];                                 // miolo
+      if (c) { const al = c[3] === undefined ? 255 : c[3]; r += c[0] * al; g += c[1] * al; b += c[2] * al; a += al; }
+    }
+    if (a > 0) w.px(x, y, [Math.round(r / a), Math.round(g / a), Math.round(b / a), Math.round(a / (SS * SS))]);
+  }
+  w.save('wheel_bg.png');
+  const G = new Img(48, 48);
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+    const d = Math.hypot(x - 23.5, y - 23.5) / 24;
+    if (d < 1) G.px(x, y, [53, 230, 255, Math.round(170 * Math.pow(1 - d, 1.6))]);
+  }
+  G.save('wheel_glow.png');
+  for (const n of ['wheel_bg.png', 'wheel_glow.png']) fs.writeFileSync(path.join(OUT, n + '.mcmeta'), '{"texture":{"blur":true}}');
+}
+
+// ---------------------------------------------------------------- efeitos de poção (ícones e fundos), corações do mod
+{
+  const { makeIcons } = require('./icones.js');
+  const { G, A, COL } = makeIcons.GLYPHS;
+  const MOD = path.join(__dirname, '..', 'src', 'main', 'resources', 'assets', 'minecraft', 'textures');
+  const EFF = path.join(MOD, 'mob_effect');
+  fs.mkdirSync(EFF, { recursive: true });
+  const map = {
+    speed: [G.speed, 'a'], haste: [G.haste, 'a'], strength: [G.dmg, 'a'], resistance: [G.red, 'p'], regeneration: [G.regen, 'p'],
+    absorption: [A.barreira, 'p'], glowing: [A.sonar, 'p'], blindness: [A.olho, 'a'], slowness: [G.fall, 'a'],
+    night_vision: [G.nv, 'p'], jump_boost: [G.jump, 'p'], fire_resistance: [G.fire, 'p'], water_breathing: [G.wb, 'p'],
+  };
+  for (const [name, [glyph, kind]] of Object.entries(map)) {
+    const tmp = new Img(16, 16);
+    if (glyph) glyph(tmp, COL[kind][0], COL[kind][1]);
+    const e = new Img(18, 18);
+    e.rect(1, 0, 16, 18, hex('#0d0905')); e.rect(0, 1, 18, 16, hex('#0d0905'));
+    e.rect(1, 1, 16, 16, C.mid); e.rect(2, 2, 14, 14, hex('#1a130c'));
+    e.hline(1, 1, 16, C.hi); e.vline(1, 1, 16, C.hi);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const k = (y * 16 + x) * 4;
+      if (tmp.d[k + 3] > 0) e.px(1 + x, 1 + y, [tmp.d[k], tmp.d[k + 1], tmp.d[k + 2], tmp.d[k + 3]]);
+    }
+    fs.writeFileSync(path.join(EFF, name + '.png'), encodePng(e));
+  }
+  // fundos das caixas de efeito (inventário e HUD)
+  const bgBox = (w, h) => {
+    const b = new Img(w, h);
+    b.rect(0, 0, w, h, hex('#0d0905'));
+    b.rect(1, 1, w - 2, h - 2, C.brass);
+    b.rect(2, 2, w - 4, h - 4, hex('#241a10'));
+    b.hline(1, 1, w - 2, C.hi); b.hline(1, h - 2, w - 2, C.lo);
+    for (const [x, y] of [[3, 3], [w - 5, 3], [3, h - 5], [w - 5, h - 5]]) b.rect(x, y, 2, 2, C.mid);
+    return b;
+  };
+  const SPR = path.join(MOD, 'gui', 'sprites');
+  const put = (rel, img, nine) => {
+    const p = path.join(SPR, rel + '.png');
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, encodePng(img));
+    if (nine) fs.writeFileSync(p + '.mcmeta', JSON.stringify({ gui: { scaling: { type: 'nine_slice', width: img.w, height: img.h, border: 6 } } }));
+  };
+  put('container/inventory/effect_background_large', bgBox(120, 32), true);
+  put('container/inventory/effect_background_small', bgBox(32, 32), true);
+  put('hud/effect_background', bgBox(24, 24), false);
+  put('hud/effect_background_ambient', bgBox(24, 24), false);
+  console.log('efeitos de poção gerados');
+
+  // corações do mod: 9x9 (contêiner, cheio, meio)
+  const H = [
+    '.#######.'.slice(0, 9), '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....', '.........',
+  ];
+  const HEARTMASK = ['..##.##..', '.#######.', '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'];
+  const heart = (kind) => {
+    const h = new Img(9, 9);
+    HEARTMASK.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch !== '#') return;
+      const edge = (y === 0 || HEARTMASK[y - 1] && HEARTMASK[y - 1][x] !== '#' || HEARTMASK[y + 1] === undefined || HEARTMASK[y + 1][x] !== '#' || row[x - 1] !== '#' || row[x + 1] !== '#');
+      let c;
+      if (kind === 'container') c = edge ? hex('#0d0905') : hex('#2a1d10');
+      else {
+        const left = kind === 'half' ? x <= 4 : true;
+        if (!left) c = edge ? hex('#0d0905') : hex('#2a1d10');
+        else c = edge ? hex('#7a3412') : (y <= 2 && x < 4 ? hex('#ffd27a') : (x + y) % 5 === 0 ? hex('#ff7a3a') : hex('#e0481c'));
+      }
+      h.px(x, y, c);
+    }));
+    if (kind !== 'container') { h.px(4, 4, hex('#ffe9b0')); h.px(3, 3, hex('#c8923a')); }
+    return h;
+  };
+  for (const k of ['container', 'full', 'half']) heart(k).save('heart_' + k + '.png');
+}
+
+// ---------------------------------------------------------------- partículas do mod (8x8) e definições JSON
+{
+  const PDIR = path.join(OUT, '..', 'particle');
+  const DEF = path.join(OUT, '..', '..', 'particles');
+  fs.mkdirSync(PDIR, { recursive: true });
+  fs.mkdirSync(DEF, { recursive: true });
+  const rng = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  const puff = (name, light, dark, seed) => {
+    const p = new Img(8, 8);
+    const blobs = [[3.5, 3.5, 3.1], [2.6 + seed * 0.3, 3, 2.2], [4.6, 4.2 - seed * 0.3, 2.2]];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      let v = 0;
+      for (const [bx, by, br] of blobs) v = Math.max(v, 1 - Math.hypot(x - bx, y - by) / br);
+      if (v <= 0.02) continue;
+      const lit = (x + y) / 14;
+      const col = v > 0.45 ? light : dark;
+      const a = Math.round(255 * Math.min(1, v * 2.2) * (0.82 + 0.18 * (1 - lit)));
+      p.px(x, y, [col[0], col[1], col[2], a]);
+    }
+    p.save('../particle/' + name + '.png');
+  };
+  puff('steam_0', [250, 250, 252], [205, 210, 216], 0);
+  puff('steam_1', [255, 255, 255], [215, 220, 224], 1);
+  puff('soot_0', [58, 54, 50], [28, 25, 22], 0);
+  puff('soot_1', [70, 64, 58], [34, 30, 26], 1);
+  const gear = (name, teeth) => {
+    const p = new Img(8, 8);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const dx = x - 3.5, dy = y - 3.5, r = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+      const R = 2.6 + (Math.sin(ang * teeth) > 0.1 ? 1.0 : 0);
+      if (r <= R && r >= 1.1) p.px(x, y, r > 2.8 ? [255, 214, 120, 255] : [200, 140, 50, 255]);
+    }
+    p.save('../particle/' + name + '.png');
+  };
+  gear('gear_0', 4);
+  gear('gear_1', 5);
+  const volt = (name, pts) => {
+    const p = new Img(8, 8);
+    pts.forEach(([x, y], i) => { p.px(x, y, [200, 250, 255, 255]); if (i % 2 === 0) { p.px(x + 1, y, [53, 230, 255, 160]); p.px(x - 1, y, [53, 230, 255, 120]); } });
+    p.save('../particle/' + name + '.png');
+  };
+  volt('volt_0', [[5, 0], [4, 1], [3, 2], [4, 3], [3, 4], [2, 5], [3, 6], [2, 7]]);
+  volt('volt_1', [[2, 0], [3, 1], [4, 2], [3, 3], [4, 4], [5, 5], [4, 6], [5, 7]]);
+  const ember = (name, big) => {
+    const p = new Img(8, 8);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const d = Math.hypot(x - 3.5, y - 3.5);
+      const R = big ? 3.2 : 2.4;
+      if (d > R) continue;
+      const k = 1 - d / R;
+      p.px(x, y, k > 0.6 ? [255, 244, 190, 255] : k > 0.25 ? [255, 168, 60, 255] : [220, 90, 25, 200]);
+    }
+    p.save('../particle/' + name + '.png');
+  };
+  ember('ember_0', true);
+  ember('ember_1', false);
+  for (const n of ['steam', 'soot', 'gear', 'volt', 'ember']) {
+    fs.writeFileSync(path.join(DEF, n + '.json'), JSON.stringify({ textures: ['minerpmenus:' + n + '_0', 'minerpmenus:' + n + '_1'] }));
+  }
+  console.log('partículas do mod geradas');
 }

@@ -71,8 +71,8 @@ public final class SkillManager {
     private static final List<Task> TASKS = new ArrayList<>();
     private static int now = 0;
 
-    private static final DustParticleOptions BRASS = new DustParticleOptions(new Vector3f(0.95f, 0.65f, 0.2f), 1.1f);
-    private static final DustParticleOptions CYAN = new DustParticleOptions(new Vector3f(0.2f, 0.9f, 1f), 1.0f);
+    private static final net.minecraft.core.particles.ParticleOptions BRASS = FxParticles.EMBER;
+    private static final net.minecraft.core.particles.ParticleOptions CYAN = FxParticles.VOLT;
 
     private SkillManager() {
     }
@@ -189,7 +189,7 @@ public final class SkillManager {
                         flightSteam(p);
                     }
                     if (now % 20 == 0 && fe - now <= 60) {
-                        p.displayClientMessage(Component.literal("§6⚙ Combustível: §c" + ((fe - now) / 20 + 1) + "s"), true);
+                        MinerpMenus.toast(p, "torso_9", "Propulsor", "Combustível: " + ((fe - now) / 20 + 1) + "s");
                     }
                 }
             }
@@ -215,7 +215,7 @@ public final class SkillManager {
             sh.hp -= amount;
             ServerLevel l = p.serverLevel();
             Vec3 c = p.position().add(0, 1, 0);
-            fx(l, sh.tesla ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.CRIT, c, 18, 0.5, 0.7, 0.5, 0.3);
+            fx(l, sh.tesla ? FxParticles.VOLT : FxParticles.VOLT, c, 18, 0.5, 0.7, 0.5, 0.3);
             fx(l, sh.tesla ? CYAN : BRASS, c, 12, 0.5, 0.7, 0.5, 0.1);
             sound(l, c, SoundEvents.ANVIL_PLACE, 0.5f, 1.8f);
             sound(l, c, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.25f, 2.0f);
@@ -227,7 +227,7 @@ public final class SkillManager {
                 SHIELDS.remove(id);
                 shieldBreak(p, true);
             } else {
-                p.displayClientMessage(Component.literal("§b⚡ Barreira: §f" + (int) Math.ceil(sh.hp) + "§7/" + (int) sh.max), true);
+                MinerpMenus.toast(p, sh.tesla ? "torso_16" : "torso_4", "Barreira", (int) Math.ceil(sh.hp) + " / " + (int) sh.max);
             }
             return false;
         }
@@ -247,12 +247,12 @@ public final class SkillManager {
                 p.invulnerableTime = 40;
                 ServerLevel l = p.serverLevel();
                 Vec3 c = p.position().add(0, 1, 0);
-                fx(l, ParticleTypes.TOTEM_OF_UNDYING, c, 60, 0.5, 0.9, 0.5, 0.5);
-                fx(l, ParticleTypes.CLOUD, c, 30, 0.6, 0.2, 0.6, 0.15);
+                fx(l, FxParticles.GEAR, c, 60, 0.5, 0.9, 0.5, 0.5);
+                fx(l, FxParticles.STEAM, c, 30, 0.6, 0.2, 0.6, 0.15);
                 fx(l, ParticleTypes.EXPLOSION, c, 3, 0.4, 0.4, 0.4, 0);
                 sound(l, c, SoundEvents.TOTEM_USE, 1f, 0.9f);
                 sound(l, c, SoundEvents.PISTON_EXTEND, 1f, 0.6f);
-                p.sendSystemMessage(Component.literal("§6⚙ §eSegundo Fôlego §7— seu coração mecânico reiniciou!"));
+                MinerpMenus.toast(p, "heart_16", "Segundo Fôlego", "Seu coração mecânico reiniciou!");
                 return false;
             }
         }
@@ -267,23 +267,22 @@ public final class SkillManager {
         }
         String act = EQUIPPED.getOrDefault(p.getUUID(), Map.of()).get(slot);
         if (act == null) {
-            p.displayClientMessage(Component.literal("§7Nenhuma habilidade ativa equipada nessa parte do corpo."), true);
+            MinerpMenus.toast(p, "gear", "Sem habilidade", "Nenhuma ativa equipada nessa parte.");
             return;
         }
         Def d = DEFS.get(act);
         int rem = remaining(p.getUUID(), act);
         if (rem > 0) {
-            p.displayClientMessage(Component.literal("§c⚙ " + d.name() + " recarregando: " + (rem / 20 + 1) + "s"), true);
+            MinerpMenus.toast(p, d.icon(), d.name(), "Recarregando: " + (rem / 20 + 1) + "s");
             return;
         }
         if (act.equals("folego")) {
-            p.displayClientMessage(Component.literal("§6Segundo Fôlego §7ativa sozinho ao receber um golpe fatal."), true);
+            MinerpMenus.toast(p, d.icon(), d.name(), "Ativa sozinho num golpe fatal.");
             return;
         }
         boolean ok = run(p, act);
         if (ok) {
             startCooldown(p, d);
-            p.displayClientMessage(Component.literal((d.master() ? "§d★ " : "§6⚙ ") + "§f" + d.name()), true);
         }
     }
 
@@ -306,13 +305,13 @@ public final class SkillManager {
                 p.setDeltaMovement(dm.x * 0.3, 1.05, dm.z * 0.3);
                 p.hurtMarked = true;
                 NOFALL.put(p.getUUID(), now + 160);
-                fx(l, ParticleTypes.CLOUD, pos, 30, 0.35, 0.05, 0.35, 0.12);
+                fx(l, FxParticles.STEAM, pos, 30, 0.35, 0.05, 0.35, 0.12);
                 fx(l, BRASS, pos.add(0, 0.1, 0), 14, 0.4, 0.05, 0.4, 0.2);
-                fx(l, ParticleTypes.POOF, pos, 10, 0.3, 0.05, 0.3, 0.15);
+                fx(l, FxParticles.STEAM, pos, 10, 0.3, 0.05, 0.3, 0.15);
                 sound(l, pos, SoundEvents.PISTON_EXTEND, 1f, 0.8f);
                 sound(l, pos, SoundEvents.FIRECHARGE_USE, 0.6f, 1.6f);
                 for (int i = 1; i <= 10; i++) {
-                    later(i, () -> fx(l, ParticleTypes.CLOUD, p.position(), 4, 0.15, 0.05, 0.15, 0.03));
+                    later(i, () -> fx(l, FxParticles.STEAM, p.position(), 4, 0.15, 0.05, 0.15, 0.03));
                 }
                 later(6, () -> sound(l, p.position(), SoundEvents.PISTON_CONTRACT, 0.7f, 1.2f));
             }
@@ -325,9 +324,9 @@ public final class SkillManager {
                 sound(l, pos, SoundEvents.PISTON_EXTEND, 0.7f, 1.4f);
                 for (int i = 0; i < 10; i++) {
                     later(i, () -> {
-                        fx(l, ParticleTypes.CLOUD, p.position().add(0, 0.2, 0), 5, 0.2, 0.1, 0.2, 0.02);
-                        fx(l, ParticleTypes.SMOKE, p.position().add(0, 0.3, 0), 3, 0.2, 0.1, 0.2, 0.02);
-                        fx(l, ParticleTypes.ELECTRIC_SPARK, p.position().add(0, 0.1, 0), 3, 0.2, 0.05, 0.2, 0.2);
+                        fx(l, FxParticles.STEAM, p.position().add(0, 0.2, 0), 5, 0.2, 0.1, 0.2, 0.02);
+                        fx(l, FxParticles.SOOT, p.position().add(0, 0.3, 0), 3, 0.2, 0.1, 0.2, 0.02);
+                        fx(l, FxParticles.VOLT, p.position().add(0, 0.1, 0), 3, 0.2, 0.05, 0.2, 0.2);
                     });
                 }
             }
@@ -339,9 +338,9 @@ public final class SkillManager {
                     final int k = i;
                     later(i * 2, () -> {
                         Vec3 pp = p.position();
-                        fx(l, ParticleTypes.CLOUD, pp.add(0, 0.15, 0), 4, 0.25, 0.05, 0.25, 0.04);
-                        fx(l, ParticleTypes.LARGE_SMOKE, pp.add(0, 0.4, 0), 1, 0.2, 0.1, 0.2, 0.02);
-                        fx(l, ParticleTypes.ELECTRIC_SPARK, pp.add(0, 0.1, 0), 2, 0.3, 0.05, 0.3, 0.2);
+                        fx(l, FxParticles.STEAM, pp.add(0, 0.15, 0), 4, 0.25, 0.05, 0.25, 0.04);
+                        fx(l, FxParticles.SOOT, pp.add(0, 0.4, 0), 1, 0.2, 0.1, 0.2, 0.02);
+                        fx(l, FxParticles.VOLT, pp.add(0, 0.1, 0), 2, 0.3, 0.05, 0.3, 0.2);
                         if (k % 4 == 0) {
                             sound(l, pp, SoundEvents.PISTON_EXTEND, 0.35f, 1.8f);
                         }
@@ -357,16 +356,16 @@ public final class SkillManager {
                 p.onUpdateAbilities();
                 p.setDeltaMovement(p.getDeltaMovement().add(0, 0.6, 0));
                 p.hurtMarked = true;
-                fx(l, ParticleTypes.CLOUD, pos, 40, 0.4, 0.1, 0.4, 0.2);
-                fx(l, ParticleTypes.LARGE_SMOKE, pos, 10, 0.4, 0.1, 0.4, 0.1);
+                fx(l, FxParticles.STEAM, pos, 40, 0.4, 0.1, 0.4, 0.2);
+                fx(l, FxParticles.SOOT, pos, 10, 0.4, 0.1, 0.4, 0.1);
                 sound(l, pos, SoundEvents.FIRECHARGE_USE, 1f, 0.6f);
                 sound(l, pos, SoundEvents.PISTON_EXTEND, 1f, 0.5f);
             }
             case "reanimar" -> {
                 p.heal(8f);
                 Vec3 c = pos.add(0, 1, 0);
-                fx(l, ParticleTypes.HEART, c, 8, 0.4, 0.6, 0.4, 0.1);
-                fx(l, ParticleTypes.TOTEM_OF_UNDYING, c, 20, 0.4, 0.8, 0.4, 0.3);
+                fx(l, FxParticles.EMBER, c, 8, 0.4, 0.6, 0.4, 0.1);
+                fx(l, FxParticles.GEAR, c, 20, 0.4, 0.8, 0.4, 0.3);
                 fx(l, BRASS, c, 14, 0.5, 0.8, 0.5, 0.1);
                 sound(l, c, SoundEvents.PISTON_EXTEND, 0.8f, 1.2f);
                 sound(l, c, SoundEvents.PLAYER_LEVELUP, 0.8f, 1.4f);
@@ -374,7 +373,7 @@ public final class SkillManager {
             case "pulso" -> {
                 p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 1));
                 p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 1));
-                spiral(l, p, ParticleTypes.HAPPY_VILLAGER, 24);
+                spiral(l, p, FxParticles.GEAR, 24);
                 sound(l, pos, SoundEvents.BEACON_POWER_SELECT, 0.8f, 1.3f);
                 sound(l, pos, SoundEvents.PISTON_CONTRACT, 0.8f, 0.8f);
             }
@@ -386,7 +385,7 @@ public final class SkillManager {
                         e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
                     }
                 }
-                fx(l, ParticleTypes.ENCHANT, eye, 40, 0.4, 0.3, 0.4, 0.5);
+                fx(l, FxParticles.VOLT, eye, 40, 0.4, 0.3, 0.4, 0.5);
                 fx(l, CYAN, eye.add(look.scale(0.6)), 10, 0.15, 0.1, 0.15, 0.05);
                 sound(l, pos, SoundEvents.SPYGLASS_USE, 1f, 1.2f);
                 sound(l, pos, SoundEvents.BEACON_ACTIVATE, 0.5f, 1.8f);
@@ -396,7 +395,7 @@ public final class SkillManager {
                 fx(l, ParticleTypes.SONIC_BOOM, c, 1, 0, 0, 0, 0);
                 for (int r = 1; r <= 10; r++) {
                     final int rr = r;
-                    later(r, () -> ring(l, pos.add(0, 1, 0), rr, ParticleTypes.ELECTRIC_SPARK, 40));
+                    later(r, () -> ring(l, pos.add(0, 1, 0), rr, FxParticles.VOLT, 40));
                 }
                 for (LivingEntity e : near(p, 10)) {
                     e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100, 0));
@@ -409,14 +408,14 @@ public final class SkillManager {
             case "foco" -> {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
                 p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 200, 1));
-                spiral(l, p, ParticleTypes.ENCHANT, 24);
+                spiral(l, p, FxParticles.VOLT, 24);
                 sound(l, pos, SoundEvents.BEACON_ACTIVATE, 0.7f, 1.6f);
                 sound(l, pos, SoundEvents.UI_BUTTON_CLICK.value(), 1f, 0.7f);
             }
             case "conhecimento" -> {
                 p.giveExperiencePoints(40);
-                spiral(l, p, ParticleTypes.END_ROD, 20);
-                fx(l, ParticleTypes.ENCHANT, pos.add(0, 1.8, 0), 30, 0.4, 0.2, 0.4, 0.6);
+                spiral(l, p, FxParticles.VOLT, 20);
+                fx(l, FxParticles.VOLT, pos.add(0, 1.8, 0), 30, 0.4, 0.2, 0.4, 0.6);
                 sound(l, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
                 sound(l, pos, SoundEvents.PLAYER_LEVELUP, 0.6f, 1.6f);
             }
@@ -424,7 +423,7 @@ public final class SkillManager {
                 p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 1));
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 2));
                 p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 200, 0));
-                spiral(l, p, ParticleTypes.ELECTRIC_SPARK, 30);
+                spiral(l, p, FxParticles.VOLT, 30);
                 fx(l, ParticleTypes.FLASH, pos.add(0, 1, 0), 1, 0, 0, 0, 0);
                 sound(l, pos, SoundEvents.TRIDENT_THUNDER.value(), 0.7f, 1.4f);
                 sound(l, pos, SoundEvents.BEACON_POWER_SELECT, 1f, 0.7f);
@@ -450,12 +449,12 @@ public final class SkillManager {
                     double d = 1.0 + k * 1.15 + p.getRandom().nextDouble() * 0.5;
                     double s = d * 0.14;
                     Vec3 at = e.add(lk.scale(d)).add(0, -0.25, 0);
-                    fx(l, ParticleTypes.FLAME, at, 2, s, s, s, 0.02);
+                    fx(l, FxParticles.EMBER, at, 2, s, s, s, 0.02);
                     if (k % 2 == 0) {
-                        fx(l, ParticleTypes.CLOUD, at, 1, s, s, s, 0.04);
+                        fx(l, FxParticles.STEAM, at, 1, s, s, s, 0.04);
                     }
                     if (k > 2) {
-                        fx(l, ParticleTypes.SMOKE, at, 1, s, s, s, 0.03);
+                        fx(l, FxParticles.SOOT, at, 1, s, s, s, 0.03);
                     }
                 }
                 if (tt % 3 == 2) {
@@ -506,16 +505,16 @@ public final class SkillManager {
             final int k = i;
             later(i / 3, () -> {
                 Vec3 pt = start.add(look.scale(k * 0.5));
-                fx(l, ParticleTypes.CLOUD, pt, 2, 0.08, 0.08, 0.08, 0.01);
-                fx(l, ParticleTypes.ELECTRIC_SPARK, pt, 2, 0.12, 0.12, 0.12, 0.05);
+                fx(l, FxParticles.STEAM, pt, 2, 0.08, 0.08, 0.08, 0.01);
+                fx(l, FxParticles.VOLT, pt, 2, 0.12, 0.12, 0.12, 0.05);
                 fx(l, BRASS, pt, 1, 0.05, 0.05, 0.05, 0);
             });
         }
         later(end / 3 + 1, () -> {
             Vec3 pt = start.add(look.scale(end * 0.5));
             fx(l, ParticleTypes.EXPLOSION, pt, 1, 0, 0, 0, 0);
-            fx(l, ParticleTypes.FLAME, pt, 18, 0.4, 0.4, 0.4, 0.1);
-            fx(l, ParticleTypes.CLOUD, pt, 14, 0.4, 0.4, 0.4, 0.1);
+            fx(l, FxParticles.EMBER, pt, 18, 0.4, 0.4, 0.4, 0.1);
+            fx(l, FxParticles.STEAM, pt, 14, 0.4, 0.4, 0.4, 0.1);
             sound(l, pt, SoundEvents.GENERIC_EXPLODE.value(), 0.6f, 1.6f);
             if (target != null && target.isAlive()) {
                 target.hurt(l.damageSources().playerAttack(p), 9f);
@@ -531,7 +530,7 @@ public final class SkillManager {
         p.hurtMarked = true;
         NOFALL.put(p.getUUID(), now + 200);
         sound(l, p.position(), SoundEvents.PISTON_EXTEND, 1f, 0.5f);
-        fx(l, ParticleTypes.CLOUD, p.position(), 20, 0.4, 0.1, 0.4, 0.1);
+        fx(l, FxParticles.STEAM, p.position(), 20, 0.4, 0.1, 0.4, 0.1);
         later(9, () -> {
             p.setDeltaMovement(0, -1.6, 0);
             p.hurtMarked = true;
@@ -547,8 +546,8 @@ public final class SkillManager {
             for (int r = 1; r <= 7; r++) {
                 final int rr = r;
                 later(r, () -> {
-                    ring(l, c.add(0, 0.2, 0), rr, ParticleTypes.POOF, 8 + rr * 5);
-                    ring(l, c.add(0, 0.1, 0), rr, ParticleTypes.CLOUD, 6 + rr * 3);
+                    ring(l, c.add(0, 0.2, 0), rr, FxParticles.STEAM, 8 + rr * 5);
+                    ring(l, c.add(0, 0.1, 0), rr, FxParticles.STEAM, 6 + rr * 3);
                     ring(l, c.add(0, 0.3, 0), rr, BRASS, 6 + rr * 3);
                 });
             }
@@ -571,8 +570,8 @@ public final class SkillManager {
         for (int r = 2; r <= 24; r += 2) {
             final int rr = r;
             later(r / 2, () -> {
-                ring(l, c, rr, ParticleTypes.END_ROD, 20 + rr * 3);
-                ring(l, c.add(0, 0.5, 0), rr, ParticleTypes.ELECTRIC_SPARK, 12 + rr * 2);
+                ring(l, c, rr, FxParticles.VOLT, 20 + rr * 3);
+                ring(l, c.add(0, 0.5, 0), rr, FxParticles.VOLT, 12 + rr * 2);
             });
         }
         for (LivingEntity e : near(p, 24)) {
@@ -590,7 +589,7 @@ public final class SkillManager {
         }
         for (int i = 0; i < 6; i++) {
             final int k = i;
-            later(i, () -> ring(l, p.position().add(0, 0.2 + k * 0.3, 0), 1.1, tesla ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.CRIT, 14));
+            later(i, () -> ring(l, p.position().add(0, 0.2 + k * 0.3, 0), 1.1, tesla ? FxParticles.VOLT : FxParticles.VOLT, 14));
         }
     }
 
@@ -601,7 +600,7 @@ public final class SkillManager {
             double a = p.getRandom().nextDouble() * Math.PI * 2;
             double b = (p.getRandom().nextDouble() - 0.5) * Math.PI;
             Vec3 pt = c.add(Math.cos(a) * Math.cos(b) * 1.15, Math.sin(b) * 1.25, Math.sin(a) * Math.cos(b) * 1.15);
-            fx(l, sh.tesla ? ParticleTypes.ELECTRIC_SPARK : (i % 2 == 0 ? BRASS : CYAN), pt, 1, 0, 0, 0, 0);
+            fx(l, sh.tesla ? FxParticles.VOLT : (i % 2 == 0 ? BRASS : CYAN), pt, 1, 0, 0, 0, 0);
         }
     }
 
@@ -610,13 +609,13 @@ public final class SkillManager {
         Vec3 c = p.position().add(0, 1, 0);
         if (broken) {
             fx(l, ParticleTypes.EXPLOSION, c, 2, 0.4, 0.6, 0.4, 0);
-            fx(l, ParticleTypes.ELECTRIC_SPARK, c, 40, 0.7, 0.9, 0.7, 0.5);
+            fx(l, FxParticles.VOLT, c, 40, 0.7, 0.9, 0.7, 0.5);
             fx(l, BRASS, c, 30, 0.7, 0.9, 0.7, 0.4);
             sound(l, c, SoundEvents.SHIELD_BREAK, 1f, 0.8f);
             sound(l, c, SoundEvents.GLASS_BREAK, 1f, 0.7f);
-            p.displayClientMessage(Component.literal("§c⚡ Barreira rompida!"), true);
+            MinerpMenus.toast(p, "gear", "Barreira", "Rompida!");
         } else {
-            fx(l, ParticleTypes.CLOUD, c, 20, 0.5, 0.8, 0.5, 0.05);
+            fx(l, FxParticles.STEAM, c, 20, 0.5, 0.8, 0.5, 0.05);
             sound(l, c, SoundEvents.BEACON_DEACTIVATE, 0.8f, 1.4f);
         }
     }
@@ -631,9 +630,9 @@ public final class SkillManager {
         }
         NOFALL.put(p.getUUID(), now + 120);
         ServerLevel l = p.serverLevel();
-        fx(l, ParticleTypes.CLOUD, p.position(), 20, 0.4, 0.3, 0.4, 0.05);
+        fx(l, FxParticles.STEAM, p.position(), 20, 0.4, 0.3, 0.4, 0.05);
         sound(l, p.position(), SoundEvents.FIRE_EXTINGUISH, 1f, 0.8f);
-        p.displayClientMessage(Component.literal("§7Propulsor sem combustível."), true);
+        MinerpMenus.toast(p, "torso_9", "Propulsor", "Sem combustível.");
     }
 
     public static void resetFlight(ServerPlayer p) {
@@ -649,10 +648,10 @@ public final class SkillManager {
     private static void flightSteam(ServerPlayer p) {
         ServerLevel l = p.serverLevel();
         Vec3 back = p.position().add(0, 0.9, 0).subtract(new Vec3(p.getLookAngle().x, 0, p.getLookAngle().z).normalize().scale(0.35));
-        fx(l, ParticleTypes.CLOUD, back, 3, 0.12, 0.1, 0.12, 0.03);
-        fx(l, ParticleTypes.CLOUD, p.position().add(0, 0.1, 0), 3, 0.2, 0.05, 0.2, 0.04);
-        fx(l, ParticleTypes.SMOKE, back, 2, 0.1, 0.1, 0.1, 0.02);
-        fx(l, ParticleTypes.FLAME, p.position().add(0, 0.2, 0), 1, 0.15, 0.02, 0.15, 0.01);
+        fx(l, FxParticles.STEAM, back, 3, 0.12, 0.1, 0.12, 0.03);
+        fx(l, FxParticles.STEAM, p.position().add(0, 0.1, 0), 3, 0.2, 0.05, 0.2, 0.04);
+        fx(l, FxParticles.SOOT, back, 2, 0.1, 0.1, 0.1, 0.02);
+        fx(l, FxParticles.EMBER, p.position().add(0, 0.2, 0), 1, 0.15, 0.02, 0.15, 0.01);
         if (now % 10 == 0) {
             sound(l, p.position(), SoundEvents.FIRE_EXTINGUISH, 0.25f, 1.6f);
         }
@@ -699,7 +698,7 @@ public final class SkillManager {
         int n = Math.max(2, (int) (d.length() * 3));
         for (int i = 0; i <= n; i++) {
             Vec3 pt = a.add(d.scale(i / (double) n)).add((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3);
-            l.sendParticles(ParticleTypes.ELECTRIC_SPARK, pt.x, pt.y, pt.z, 1, 0, 0, 0, 0);
+            l.sendParticles(FxParticles.VOLT, pt.x, pt.y, pt.z, 1, 0, 0, 0, 0);
         }
     }
 

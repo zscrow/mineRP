@@ -5,6 +5,7 @@ import br.minerp.menus.OpenMenuPayload;
 import br.minerp.menus.PartsPayload;
 import br.minerp.menus.SkillHudPayload;
 import br.minerp.menus.SkillKeyPayload;
+import br.minerp.menus.ToastPayload;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -25,6 +26,7 @@ import org.lwjgl.glfw.GLFW;
 public class MinerpMenusClient implements ClientModInitializer {
 
     private static KeyMapping openProfileKey;
+    private static KeyMapping wheelKey;
     private static final Map<String, KeyMapping> SKILL_KEYS = new LinkedHashMap<>();
 
     @Override
@@ -53,7 +55,23 @@ public class MinerpMenusClient implements ClientModInitializer {
         }
         ClientPlayNetworking.registerGlobalReceiver(SkillHudPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> SkillHud.set(payload.data())));
-        HudRenderCallback.EVENT.register((g, tracker) -> SkillHud.draw(g));
+        MinerpParticle.register();
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->
+                dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("minerpskin").executes(ctx -> {
+                    boolean on = SkinOption.toggle();
+                    ToastHud.show("gear", "Skin dos Cromos", on ? "Ligada" : "Desligada");
+                    return 1;
+                })));
+        HudRenderCallback.EVENT.register((g, tracker) -> {
+            SkillHud.draw(g);
+            HeartsHud.draw(g);
+            ToastHud.draw(g);
+        });
+        ClientPlayNetworking.registerGlobalReceiver(ToastPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> ToastHud.show(payload.icon(), payload.title(), payload.text())));
+        // Roda de habilidades: segure o botão do meio do mouse, arraste e solte.
+        wheelKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.minerpmenus.roda", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, "key.categories.minerpmenus"));
 
         // Tecla para abrir o perfil (roda /me no servidor, que responde abrindo o menu).
         openProfileKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
@@ -65,6 +83,11 @@ public class MinerpMenusClient implements ClientModInitializer {
                     if (client.player != null && client.screen == null && ClientPlayNetworking.canSend(SkillKeyPayload.TYPE)) {
                         ClientPlayNetworking.send(new SkillKeyPayload(en.getKey()));
                     }
+                }
+            }
+            while (wheelKey.consumeClick()) {
+                if (client.player != null && client.screen == null && SkillHud.any()) {
+                    client.setScreen(new SkillWheelScreen());
                 }
             }
             while (openProfileKey.consumeClick()) {
