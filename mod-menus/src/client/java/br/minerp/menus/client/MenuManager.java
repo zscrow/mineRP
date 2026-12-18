@@ -40,6 +40,13 @@ public final class MenuManager {
         for (String k : PartsState.KEYS) {
             data.put("skin_" + k, SkinOption.enabled(k) ? "1" : "0");
         }
+        if (mc.screen instanceof JsonMenuScreen cur && cur.menuId().equals(id)) {
+            String sel = cur.selection();
+            if (sel != null) {
+                data.putIfAbsent("sel", sel);
+            }
+            JsonMenuScreen.skipAnim = true;
+        }
         lastData = data;
         JsonObject def = MENUS.get(id);
         if (def == null) {

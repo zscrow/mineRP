@@ -37,13 +37,39 @@ function recolor(img, rule) {
 }
 
 const A = load('cobre_a.png'), B = load('cobre_b.png');
+const cobre = recolor(A, (h, s, v) => [h, s, v]);
+const latao = recolor(A, (h, s, v, a) => a ? [190, s, v] : [h < 50 ? 40 + (h - 20) * 0.3 : h, s * 0.95, v * 1.1]);
+const aco = recolor(A, (h, s, v, a) => a ? [175, s, v] : [215, s * 0.22, v * 1.12]);
+const brasa = recolor(A, (h, s, v, a) => a ? [32, s, v] : [h < 50 ? 4 + h * 0.2 : h, Math.min(1, s * 1.2), v * 0.95]);
+
+// camada 2 vazia das skins completas vira alpha 1: o mod entende como "apagar o que havia ali" (cabelo, casaco...)
+const OUTER = [[32, 0, 32, 16], [16, 32, 24, 16], [40, 32, 16, 16], [48, 48, 16, 16], [0, 32, 16, 16], [0, 48, 16, 16]];
+for (const img of [cobre, latao, aco, brasa]) {
+  for (const [x, y, w, h] of OUTER) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const k = (j * 64 + i) * 4; if (!img.d[k + 3]) img.d[k + 3] = 1; }
+}
+
+// peças (retângulos [x,y,w,h]) para as skins mistas
+const PIECES = {
+  ombros: [[40, 16, 16, 8], [32, 48, 16, 8], [40, 32, 16, 8], [48, 48, 16, 8]],
+  antebracos: [[40, 24, 16, 8], [32, 56, 16, 8], [40, 40, 16, 8], [48, 56, 16, 8]],
+  botas: [[0, 28, 16, 4], [4, 16, 4, 4], [16, 60, 16, 4], [20, 48, 4, 4], [0, 44, 16, 4], [4, 32, 4, 4], [0, 60, 16, 4], [4, 48, 4, 4]],
+  peito: [[20, 20, 8, 12], [32, 20, 8, 12], [20, 36, 8, 12], [32, 36, 8, 12]],
+  elmo: [[8, 0, 8, 8], [40, 0, 8, 8], [40, 8, 8, 4], [8, 10, 8, 3]],
+};
+function mix(parts) {
+  const o = { w: 64, h: 64, d: new Uint8Array(64 * 64 * 4) };
+  for (const [src, names] of parts) for (const n of names) for (const [x, y, w, h] of PIECES[n]) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+    const k = (j * 64 + i) * 4; if (src.d[k + 3] > 1) o.d.set(src.d.subarray(k, k + 4), k);
+  }
+  return o;
+}
 const presets = [
-  ['Cobre', recolor(A, (h, s, v) => [h, s, v])],
-  ['Oxidado', recolor(B, (h, s, v) => [h, s, v])],
-  ['Latão', recolor(A, (h, s, v, a) => a ? [190, s, v] : [h < 50 ? 40 + (h - 20) * 0.3 : h, s * 0.95, v * 1.1])],
-  ['Aço', recolor(A, (h, s, v, a) => a ? [175, s, v] : [215, s * 0.22, v * 1.12])],
-  ['Brasa', recolor(A, (h, s, v, a) => a ? [32, s, v] : [h < 50 ? 4 + h * 0.2 : h, Math.min(1, s * 1.2), v * 0.95])],
-  ['Cobalto', recolor(B, (h, s, v, a) => a ? [h, s, v] : (h >= 120 && h <= 200 ? [h + 55, s, v] : [h, s, v]))],
+  ['Cobre', cobre],
+  ['Latão', latao],
+  ['Aço', aco],
+  ['Brasa', brasa],
+  ['Mecânico', mix([[cobre, ['ombros', 'antebracos', 'botas', 'peito']]])],
+  ['Blindado', mix([[aco, ['peito', 'botas']], [brasa, ['antebracos', 'elmo']], [latao, ['ombros']]])],
 ];
 presets.forEach(([, img], i) => fs.writeFileSync(path.join(OUT, 'preset_' + (i + 1) + '.png'), P.encode(img)));
 fs.writeFileSync(path.join(__dirname, 'skins_nomes.txt'), presets.map((p) => p[0]).join('\n'));

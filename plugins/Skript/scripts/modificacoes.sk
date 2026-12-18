@@ -137,7 +137,7 @@ function modMenuEquip(p: player):
 
 function modMenuSkins(p: player):
     set {_u} to uuid of {_p}
-    set {_d} to "sel=0"
+    set {_d} to "v=1"
     loop "head", "brain", "torso", "heart", "arms" and "legs":
         set {_k} to loop-value
         set {_st} to modStyle({_u}, {_k})

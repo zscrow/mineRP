@@ -81,7 +81,7 @@ public class NpcEntity extends PathfinderMob {
 
         private boolean goTo(double x, double y, double z) {
             sinceMove = 0;
-            return npc.getNavigation().moveTo(x, y, z, 1.0);
+            return npc.getNavigation().moveTo(x, y, z, 0.4);
         }
 
         /** Escolhe um ponto de chão livre (4 a 14 blocos do NPC, no máximo 18 do posto) com caminho de verdade até ele. */

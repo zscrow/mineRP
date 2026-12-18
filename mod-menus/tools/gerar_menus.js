@@ -179,6 +179,7 @@ console.log('menus gerados: perfil');
     gearsHeader(m);
     m.push(text(160, 14, 'MODIFICAÇÕES CORPORAIS', { align: 'center', scale: 1.05, color: GOLD }));
     m.push(text(236, 163, '&7Cromos: &b{cromos}', { scale: 0.8 }));
+    m.push(btn(92, 198, 70, 'TANQUE', 'command:minerpfuel menu', { h: 16, tooltip: '&7Combustível do propulsor: carvão, lava e bastão de blaze' }));
     m.push(btn(18, 198, 70, 'SKINS', 'command:modskins', { h: 16, tooltip: '&7Escolha o estilo de cobre de cada parte do corpo' }));
     m.push(btn(284, 158, 16, '?', 'menu:ajuda_equipamento', { h: 16, tooltip: '&eClique para ver como funciona' }));
     m.push(btn(228, 176, 76, 'ÁRVORE', 'command:modtree'));
@@ -204,43 +205,69 @@ console.log('menus gerados: perfil');
   };
   {
     const names = fs.readFileSync(path.join(__dirname, 'skins_nomes.txt'), 'utf8').split('\n');
-    const parts = [['head', 'CABEÇA', 'o rosto'], ['brain', 'CÉREBRO', 'capacete e cabelo'], ['torso', 'TORSO', 'o peito'], ['heart', 'CORAÇÃO', 'o casaco'], ['arms', 'BRAÇOS', 'braços e mangas'], ['legs', 'PERNAS', 'pernas e calça']];
+    const parts = [['all', 'TODAS', 'todas as partes de uma vez'], ['head', 'CABEÇA', 'o rosto'], ['brain', 'CÉREBRO', 'capacete e cabelo'], ['torso', 'TORSO', 'o peito'], ['heart', 'CORAÇÃO', 'o casaco'], ['arms', 'BRAÇOS', 'braços e mangas'], ['legs', 'PERNAS', 'pernas e calça']];
     const m = [];
     gearsHeader(m);
     m.push(text(160, 14, 'SKINS DE COBRE', { align: 'center', scale: 1.05, color: GOLD }));
-    for (let i = 1; i <= 6; i++) {
-      const x = 80 + (i - 1) * 29;
-      m.push({ type: 'skinmodel', preset: i, x, y: 30, w: 27, h: 58 });
-      m.push(text(x + 13, 90, names[i - 1], { align: 'center', scale: 0.55, color: '#D9C9A3' }));
-    }
-    const rows = [['all', 'TODAS', 'todas as partes de uma vez'], ...parts];
-    rows.forEach(([slot, label, what], r) => {
-      const y = 100 + r * 15;
-      m.push(text(14, y + 2, label, { scale: 0.7, color: GOLD, tooltip: '&7' + what }));
-      for (let i = 1; i <= 6; i++) {
-        const x = 80 + (i - 1) * 29;
-        const act = slot === 'all' ? 'command:modstyleall ' + i : 'command:modstyle ' + slot + ' ' + i;
-        const tip = '&eAplicar ' + names[i - 1] + (slot === 'all' ? ' em tudo' : ' em ' + label.toLowerCase());
-        const b = (extra) => ({ type: 'button', x, y, w: 27, h: 13, texture: T('btn.png'), hover: T('btn_hover.png'), tw: 68, th: 18, action: act, tooltip: tip, ...extra });
-        if (slot === 'all') {
-          m.push(b({ text: String(i) }));
-        } else {
-          m.push(b({ text: String(i), if: 'st_' + slot + '<' + i }));
-          m.push(b({ text: String(i), if: 'st_' + slot + '>' + i }));
-          m.push(b({ text: '&a' + i, texture: T('btn_hover.png'), if: 'st_' + slot + '==' + i, tooltip: '&aEm uso: ' + names[i - 1] }));
-        }
-      }
+    // coluna da esquerda: escolha da parte do corpo (+ ON/OFF)
+    parts.forEach(([slot, label, what], r) => {
+      const y = 46 + r * 18;
+      m.push({ type: 'button', x: 18, y, w: 58, h: 15, texture: T('btn.png'), hover: T('btn_hover.png'), tw: 68, th: 18, text: label, action: 'set:sel=' + r, tooltip: '&7Escolher: ' + what, if: 'sel!=' + r });
+      m.push({ type: 'button', x: 18, y, w: 58, h: 15, texture: T('btn_hover.png'), hover: T('btn_hover.png'), tw: 68, th: 18, text: '&6\u25B8 ' + label, action: 'set:sel=' + r, tooltip: '&7' + what, if: 'sel==' + r });
       if (slot === 'all') {
-        m.push(btn(262, y, 44, 'ON/OFF', 'command:minerpskin', { h: 13, tooltip: '&7Liga ou desliga a skin em todas as partes' }));
+        m.push(btn(79, y, 24, '\u21C5', 'command:minerpskin', { h: 15, tooltip: '&7Liga ou desliga a skin em todas as partes' }));
       } else {
-        for (const v of [0, 1]) {
-          m.push(btn(262, y, 44, v ? 'ON' : 'OFF', 'command:minerpskin ' + slot, { h: 13, if: 'skin_' + slot + '==' + v,
-            tooltip: v ? '&aLigada nesta parte • clique para desligar' : '&7Desligada • clique para ligar' }));
-        }
+        m.push(btn(79, y, 24, '&aON', 'command:minerpskin ' + slot, { h: 15, if: 'skin_' + slot + '==1', tooltip: '&aLigada nesta parte • clique para desligar' }));
+        m.push(btn(79, y, 24, '&8OFF', 'command:minerpskin ' + slot, { h: 15, if: 'skin_' + slot + '==0', tooltip: '&7Desligada • clique para ligar' }));
       }
     });
+    // cartões dos 6 estilos: o boneco 3D e o botão de usar
+    for (let i = 1; i <= 6; i++) {
+      const x = 112 + (i - 1) * 32;
+      m.push({ type: 'skinmodel', preset: i, x, y: 46, w: 30, h: 72 });
+      m.push(text(x + 15, 121, names[i - 1], { align: 'center', scale: 0.55, color: GOLD }));
+      if (i > 4) m.push(text(x + 15, 128, 'mista', { align: 'center', scale: 0.5, color: '#8FB7A0' }));
+      parts.forEach(([slot, label], r) => {
+        const act = slot === 'all' ? 'command:modstyleall ' + i : 'command:modstyle ' + slot + ' ' + i;
+        const b = (extra) => ({ type: 'button', x, y: 136, w: 30, h: 14, texture: T('btn.png'), hover: T('btn_hover.png'), tw: 68, th: 18, action: act, ...extra });
+        if (slot === 'all') {
+          m.push(b({ text: 'USAR', if: 'sel==0', tooltip: '&eAplicar ' + names[i - 1] + ' em todas as partes' }));
+        } else {
+          m.push(b({ text: 'USAR', if: 'sel==' + r + '&&st_' + slot + '!=' + i, tooltip: '&eAplicar ' + names[i - 1] + ' em ' + label.toLowerCase() }));
+          m.push(b({ text: '&aATUAL', texture: T('btn_hover.png'), action: 'set:sel=' + r, if: 'sel==' + r + '&&st_' + slot + '==' + i, tooltip: '&aEstilo atual desta parte' }));
+        }
+      });
+    }
+    m.push(text(112, 160, 'Escolha a parte à esquerda e depois o estilo.', { scale: 0.65, color: '#D9C9A3' }));
+    m.push(text(112, 169, 'ON/OFF mostra ou esconde a skin em você. Estilos "mista" trocam só alguns pedaços.', { scale: 0.55, color: '#A48F66' }));
     m.push(btn(110, 210, 100, 'VOLTAR', 'command:modequip', { h: 15 }));
     fs.writeFileSync(path.join(OUT, 'skins.json'), JSON.stringify({ title: 'Skins', width: 320, height: 230, maxScale: 2, background: { texture: T('tree_bg.png'), tw: 320, th: 230 }, elements: m }) + '\n');
+  }
+  {
+    const m = [];
+    gearsHeader(m);
+    m.push(text(160, 14, 'TANQUE DO PROPULSOR', { align: 'center', scale: 1.05, color: GOLD }));
+    const fuels = [
+      ['coal', 'minecraft:coal', 'CARVÃO', '1 unidade = 1 s de voo', '&7Aceita carvão e carvão vegetal'],
+      ['lava', 'minecraft:lava_bucket', 'LAVA', '1 balde = 2 min de voo', '&7O balde vazio volta para você'],
+      ['blaze', 'minecraft:blaze_rod', 'BASTÃO DE BLAZE', '1 bastão = 20 s de voo', '&7Queima mais forte que o carvão'],
+    ];
+    fuels.forEach(([k, item, label, rate, tip], i) => {
+      const x = 18 + i * 96, y = 46;
+      m.push({ type: 'image', texture: T('slot_empty.png'), x: x + 28, y: y + 2, w: 32, h: 32, tw: 24, th: 24 });
+      m.push({ type: 'item', item, x: x + 32, y: y + 6, scale: 1.5 });
+      m.push(text(x + 44, y + 40, label, { align: 'center', scale: 0.75, color: GOLD }));
+      m.push(text(x + 44, y + 52, '{' + k + '}/{cap_' + k + '}', { align: 'center', scale: 0.9, color: '#7FD6E6' }));
+      m.push(text(x + 44, y + 64, rate, { align: 'center', scale: 0.55, color: '#BFA77A' }));
+      m.push(btn(x + 1, y + 76, 41, 'GUARDAR', 'command:minerpfuel dep ' + k + ' ' + (k === 'lava' ? 1 : 4096), { h: 14, tooltip: tip + '\n&eGuarda do inventário para o tanque' }));
+      m.push(btn(x + 46, y + 76, 41, 'RETIRAR', 'command:minerpfuel ret ' + k + ' ' + (k === 'lava' ? 1 : 64), { h: 14, tooltip: '&eTira do tanque de volta para o inventário' }));
+      m.push({ type: 'button', x: x + 1, y: y + 94, w: 86, h: 14, texture: T('btn.png'), hover: T('btn_hover.png'), tw: 68, th: 18, text: 'USAR PRIMEIRO', action: 'command:minerpfuel pref ' + k, tooltip: '&7Este combustível queima antes dos outros', if: 'pref!=' + i });
+      m.push({ type: 'button', x: x + 1, y: y + 94, w: 86, h: 14, texture: T('btn_hover.png'), hover: T('btn_hover.png'), tw: 68, th: 18, text: '&a\u2605 PRIORIDADE', action: 'command:minerpfuel pref ' + k, tooltip: '&aQueima primeiro', if: 'pref==' + i });
+    });
+    m.push(text(160, 164, 'Autonomia: {mins} min  ({secs} s de voo)', { align: 'center', scale: 0.85, color: '#FFD27F' }));
+    m.push(text(160, 177, 'O propulsor gasta do tanque primeiro; sem nada nele, usa carvão do inventário.', { align: 'center', scale: 0.55, color: '#A48F66' }));
+    m.push(btn(110, 190, 100, 'VOLTAR', 'command:modequip'));
+    fs.writeFileSync(path.join(OUT, 'tanque.json'), JSON.stringify({ title: 'Tanque', width: 320, height: 230, maxScale: 2, background: { texture: T('tree_bg.png'), tw: 320, th: 230 }, elements: m }) + '\n');
   }
   helpMenu('ajuda_equipamento', 'COMO FUNCIONA O EQUIPAMENTO', [
     '&eCada parte do corpo tem 3 coisas:',

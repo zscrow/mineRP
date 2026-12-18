@@ -102,6 +102,8 @@ public class NpcRenderer extends LivingEntityRenderer<NpcEntity, PlayerModel<Npc
         String name = npc.npcName();
         pose.pushPose();
         pose.translate(0, 0, 0.5);
+        float fit = Math.min(1f, 78f / Math.max(1, font.width(name)));
+        pose.scale(fit, fit, 1f);
         font.drawInBatch(name, -font.width(name) / 2f, -9f, 0xFFF2D9A6, true, pose.last().pose(), buffers,
                 Font.DisplayMode.POLYGON_OFFSET, 0, full);
         String sub = npc.subtitle();

@@ -114,7 +114,10 @@ public class MinerpMenus implements ModInitializer {
             }
         });
         PayloadTypeRegistry.playS2C().register(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            register(dispatcher);
+            FuelTank.register(dispatcher);
+        });
         LOGGER.info("Minerp Menus carregado. Use /minerpmenu open <jogador> <menu> [dados].");
     }
 

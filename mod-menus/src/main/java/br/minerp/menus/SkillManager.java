@@ -193,7 +193,7 @@ public final class SkillManager {
                     if (now % 20 == 0) {
                         int left = countCoal(p);
                         if (left <= 5) {
-                            MinerpMenus.toast(p, "torso_9", "Propulsor", "Carvão restante: " + left);
+                            MinerpMenus.toast(p, "torso_9", "Propulsor", "Combustível restante: " + left + " s");
                         }
                     }
                 }
@@ -360,7 +360,7 @@ public final class SkillManager {
             case "tesla" -> shield(p, l, 40, 400, true);
             case "propulsor" -> {
                 if (takeCoal(p) < 0) {
-                    MinerpMenus.toast(p, "torso_9", "Propulsor", "Precisa de carvão no inventário.");
+                    MinerpMenus.toast(p, "torso_9", "Propulsor", "Sem combustível: abasteça o TANQUE (menu Equipamento) ou leve carvão no inventário.");
                     return false;
                 }
                 FLIGHT.put(p.getUUID(), now + 24000);
@@ -638,7 +638,7 @@ public final class SkillManager {
     }
 
     private static int countCoal(ServerPlayer p) {
-        int n = 0;
+        int n = FuelTank.seconds(p);
         for (net.minecraft.world.item.ItemStack st : p.getInventory().items) {
             if (isCoal(st)) {
                 n += st.getCount();
@@ -649,6 +649,9 @@ public final class SkillManager {
 
     /** Gasta 1 carvão (ou carvão vegetal) do inventário; devolve quantos sobraram, ou -1 se não havia. */
     private static int takeCoal(ServerPlayer p) {
+        if (FuelTank.burn(p)) {
+            return countCoal(p);
+        }
         for (net.minecraft.world.item.ItemStack st : p.getInventory().items) {
             if (isCoal(st)) {
                 st.shrink(1);

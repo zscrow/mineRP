@@ -67,6 +67,16 @@ public class JsonMenuScreen extends Screen {
     private double pressY;
     private final List<double[]> models = new ArrayList<>();
     private final List<double[]> skinModels = new ArrayList<>();
+    private long openAt;
+    static boolean skipAnim;
+
+    String menuId() {
+        return menuId;
+    }
+
+    String selection() {
+        return data.get("sel");
+    }
 
     public JsonMenuScreen(String id, JsonObject def, Map<String, String> data) {
         super(Component.literal(str(def, "title", id)));
@@ -107,6 +117,8 @@ public class JsonMenuScreen extends Screen {
 
     @Override
     protected void init() {
+        openAt = skipAnim ? Util.getMillis() - 1000 : Util.getMillis();
+        skipAnim = false;
         applyKeep();
         float fit = Math.min((width - 8f) / vw, (height - 8f) / vh);
         scale = Math.max(0.25f, Math.min(fit, floatOf(def, "maxScale", 1f)));
@@ -127,8 +139,11 @@ public class JsonMenuScreen extends Screen {
 
         PoseStack pose = g.pose();
         pose.pushPose();
-        pose.translate(ox, oy, 0);
-        pose.scale(scale, scale, 1f);
+        float anim = Math.min(1f, (Util.getMillis() - openAt) / 260f);
+        float ease = 1f - (1f - anim) * (1f - anim) * (1f - anim);
+        float grow = 0.92f + 0.08f * ease;
+        pose.translate(ox + vw * scale * (1f - grow) / 2f, oy + vh * scale * (1f - grow) / 2f + (1f - ease) * 10f, 0);
+        pose.scale(scale * grow, scale * grow, 1f);
 
         double lx = (mouseX - ox) / scale;
         double ly = (mouseY - oy) / scale;
@@ -155,9 +170,10 @@ public class JsonMenuScreen extends Screen {
             pose.translate(pcx, pcy, 0);
             pose.scale(zoom, zoom, 1f);
             pose.translate(-camX, -camY, 0);
+            float hw = pvw / (2f * zoom) + 40, hh = pvh / (2f * zoom) + 40;
             for (JsonElement el : elements) {
                 JsonObject e = el.getAsJsonObject();
-                if (boolOf(e, "world", false) && visible(e)) {
+                if (boolOf(e, "world", false) && onScreen(e, camX - hw, camX + hw, camY - hh, camY + hh) && visible(e)) {
                     drawElement(g, e, wx, wy, inView, true, tooltip);
                 }
             }
@@ -173,7 +189,7 @@ public class JsonMenuScreen extends Screen {
 
         pose.popPose();
 
-        if (minecraft != null && minecraft.player != null) {
+        if (minecraft != null && minecraft.player != null && anim >= 1f) {
             for (double[] m : models) {
                 boolean world = m[5] > 0;
                 float pcx = 0, pcy = 0;
@@ -201,7 +217,7 @@ public class JsonMenuScreen extends Screen {
             }
         }
 
-        for (double[] sm : skinModels) {
+        for (double[] sm : anim >= 1f ? skinModels : java.util.List.<double[]>of()) {
             float f = scale;
             float rot = 180f + 25f * (float) Math.sin(Util.getMillis() / 1500.0 + sm[4]) + (float) ((Util.getMillis() / 40.0) % 360.0) * 0f;
             SkinPreview.draw(g, (float) (ox + (sm[0] + sm[2] / 2) * f), (float) (oy + (sm[1] + sm[3]) * f), (float) (sm[3] * f / 2.0), (int) sm[4], rot);
@@ -320,12 +336,13 @@ public class JsonMenuScreen extends Screen {
         int wd = Math.max(1, intOf(e, "width", 2));
         int color = color(e, "color", 0xFFFFFFFF);
         float dx = x2 - x1, dy = y2 - y1;
-        int steps = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dy * dy) / 1.5f));
-        for (int i = 0; i <= steps; i++) {
-            int px = Math.round(x1 + dx * i / steps - wd / 2f);
-            int py = Math.round(y1 + dy * i / steps - wd / 2f);
-            g.fill(px, py, px + wd, py + wd, color);
-        }
+        float len = (float) Math.sqrt(dx * dx + dy * dy);
+        PoseStack pose = g.pose();
+        pose.pushPose();
+        pose.translate(x1, y1, 0);
+        pose.mulPose(Axis.ZP.rotation((float) Math.atan2(dy, dx)));
+        g.fill(0, -wd / 2, Math.round(len), -wd / 2 + wd, color);
+        pose.popPose();
     }
 
     private void drawText(GuiGraphics g, JsonObject e, int x, int y) {
@@ -505,6 +522,22 @@ public class JsonMenuScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
+    private boolean onScreen(JsonObject e, float minX, float maxX, float minY, float maxY) {
+        float x0, x1, y0, y1;
+        if (e.has("x1")) {
+            x0 = Math.min(floatOf(e, "x1", 0), floatOf(e, "x2", 0));
+            x1 = Math.max(floatOf(e, "x1", 0), floatOf(e, "x2", 0));
+            y0 = Math.min(floatOf(e, "y1", 0), floatOf(e, "y2", 0));
+            y1 = Math.max(floatOf(e, "y1", 0), floatOf(e, "y2", 0));
+        } else {
+            x0 = intOf(e, "x", 0);
+            y0 = intOf(e, "y", 0);
+            x1 = x0 + intOf(e, "w", 16);
+            y1 = y0 + intOf(e, "h", 16);
+        }
+        return x1 >= minX && x0 <= maxX && y1 >= minY && y0 <= maxY;
+    }
+
     private void clampCam() {
         if (pan == null || !pan.has("bw")) {
             return;
@@ -530,6 +563,14 @@ public class JsonMenuScreen extends Screen {
             if (boolOf(e, "close", false)) {
                 onClose();
             }
+        } else if (action.startsWith("set:")) {
+            for (String kv : action.substring(4).split("\\|")) {
+                String[] p = kv.split("=", 2);
+                if (p.length == 2) {
+                    data.put(p[0].trim(), p[1].trim());
+                }
+            }
+            numCache.clear();
         } else if (action.startsWith("menu:")) {
             MenuManager.open(action.substring("menu:".length()).trim(), data);
         }
@@ -547,33 +588,43 @@ public class JsonMenuScreen extends Screen {
         return out.toString().replace('&', '§');
     }
 
+    private record Cond(String key, String op, double value) {
+    }
+
+    private final java.util.IdentityHashMap<JsonObject, Cond[]> condCache = new java.util.IdentityHashMap<>();
+    private final Map<String, Double> numCache = new java.util.HashMap<>();
+
     private boolean visible(JsonObject e) {
         if (!e.has("if")) {
             return true;
         }
-        for (String part : str(e, "if", "").split("&&")) {
-            if (!condition(part)) {
+        Cond[] cs = condCache.get(e);
+        if (cs == null) {
+            List<Cond> list = new ArrayList<>();
+            for (String part : str(e, "if", "").split("&&")) {
+                Matcher m = CONDITION.matcher(part);
+                if (m.matches()) {
+                    list.add(new Cond(m.group(1), m.group(2), Double.parseDouble(m.group(3))));
+                }
+            }
+            cs = list.toArray(new Cond[0]);
+            condCache.put(e, cs);
+        }
+        for (Cond c : cs) {
+            double left = numCache.computeIfAbsent(c.key(), k -> number(data.getOrDefault(k, "0")));
+            boolean ok = switch (c.op()) {
+                case ">" -> left > c.value();
+                case ">=" -> left >= c.value();
+                case "<" -> left < c.value();
+                case "<=" -> left <= c.value();
+                case "==" -> left == c.value();
+                default -> left != c.value();
+            };
+            if (!ok) {
                 return false;
             }
         }
         return true;
-    }
-
-    private boolean condition(String text) {
-        Matcher m = CONDITION.matcher(text);
-        if (!m.matches()) {
-            return true;
-        }
-        double left = number(data.getOrDefault(m.group(1), "0"));
-        double right = Double.parseDouble(m.group(3));
-        return switch (m.group(2)) {
-            case ">" -> left > right;
-            case ">=" -> left >= right;
-            case "<" -> left < right;
-            case "<=" -> left <= right;
-            case "==" -> left == right;
-            default -> left != right;
-        };
     }
 
     private static double number(String s) {

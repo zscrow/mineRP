@@ -9,3 +9,4 @@ crash-reports/
 session.lock
 .fabric/
 plugins/LuckPerms/libs/
+config/minerp-fuel.json

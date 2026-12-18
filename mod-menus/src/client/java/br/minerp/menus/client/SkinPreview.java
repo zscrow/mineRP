@@ -55,8 +55,10 @@ public final class SkinPreview {
                     for (int x = 0; x < img.getWidth(); x++) {
                         int p = img.getPixelRGBA(x, y);
                         int a = (p >>> 24) & 0xFF;
-                        if (a == 0 && !outer(x, y)) {
+                        if (a <= 1 && !outer(x, y)) {
                             img.setPixelRGBA(x, y, 0xFF10182A); // metal escuro (abgr)
+                        } else if (a <= 1) {
+                            img.setPixelRGBA(x, y, 0);
                         } else if (a == 254) {
                             img.setPixelRGBA(x, y, p | 0xFF000000);
                         }

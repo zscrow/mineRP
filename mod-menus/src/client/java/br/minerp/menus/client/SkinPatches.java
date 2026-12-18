@@ -19,6 +19,8 @@ public final class SkinPatches {
     static float pulse = 0.5f, flash = 0f;
 
     public static final int PRESETS = 6;
+    /** Estilos 1 a 4 são skins completas (apagam o cabelo/casaco originais); 5 e 6 são mistas: só trocam alguns pedaços. */
+    private static final int FULL = 4;
     private static final Map<Integer, NativeImage> CACHE = new HashMap<>();
 
     // retângulos {x, y, w, h}: base e camada 2 de cada parte
@@ -57,10 +59,10 @@ public final class SkinPatches {
         boolean head = lv[0] > 0, brain = lv[1] > 0, torso = lv[2] > 0, heart = lv[3] > 0, arms = lv[4] > 0, legs = lv[5] > 0;
         if (head) copy(img, s, HEAD_BASE, st[0], true);
         if (brain) copy(img, s, HEAD_OUT, st[1], false);
-        else if (head) clear(img, s, HEAD_OUT);
+        else if (head && st[0] <= FULL) clear(img, s, HEAD_OUT);
         if (torso) copy(img, s, TORSO_BASE, st[2], true);
         if (heart) copy(img, s, TORSO_OUT, st[3], false);
-        else if (torso) clear(img, s, TORSO_OUT);
+        else if (torso && st[2] <= FULL) clear(img, s, TORSO_OUT);
         if (arms) {
             copy(img, s, ARMS_BASE, st[4], true);
             copy(img, s, ARMS_OUT, st[4], false);
@@ -98,10 +100,11 @@ public final class SkinPatches {
                     int p = src.getPixelRGBA(i * ss / s, j * ss / s);
                     int a = (p >>> 24) & 0xFF;
                     if (a == 0) {
-                        if (!base) {
-                            img.setPixelRGBA(i, j, 0); // camada 2 vazia: o que era da skin original some
-                        }
-                        continue; // base: mantém o pixel original onde a skin de cobre é vazia
+                        continue; // sem peça aqui: fica o pixel da skin do jogador
+                    }
+                    if (a == 1) {
+                        img.setPixelRGBA(i, j, 0); // camada 2 vazia nas skins completas: o cabelo/roupa original some
+                        continue;
                     }
                     if (a == 254) {
                         p = glow(p);
