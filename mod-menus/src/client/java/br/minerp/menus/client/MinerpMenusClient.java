@@ -56,6 +56,8 @@ public class MinerpMenusClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(SkillHudPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> SkillHud.set(payload.data())));
         MinerpParticle.register();
+        ClientPlayNetworking.registerGlobalReceiver(br.minerp.menus.AnimPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> AnimState.start(payload.uuid(), payload.anim())));
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer pr) {
                 helper.register(new CyborgLayer(pr));

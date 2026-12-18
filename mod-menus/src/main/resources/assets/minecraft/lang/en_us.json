@@ -1,13 +1,13 @@
 {
-  "effect.minecraft.speed": "Pistões Aquecidos",
-  "effect.minecraft.haste": "Engrenagens Afiadas",
-  "effect.minecraft.strength": "Força a Vapor",
-  "effect.minecraft.resistance": "Casco de Aço",
-  "effect.minecraft.regeneration": "Reparo Automático",
-  "effect.minecraft.absorption": "Barreira Cromada",
-  "effect.minecraft.night_vision": "Lente Noturna",
-  "effect.minecraft.jump_boost": "Molas Hidráulicas",
-  "effect.minecraft.fire_resistance": "Isolamento Térmico",
-  "effect.minecraft.water_breathing": "Pulmão de Latão",
-  "effect.minecraft.glowing": "Farol de Latão"
+  "effect.minecraft.speed": "Pistões",
+  "effect.minecraft.haste": "Engrenagem",
+  "effect.minecraft.strength": "Vapor",
+  "effect.minecraft.resistance": "Casco",
+  "effect.minecraft.regeneration": "Reparo",
+  "effect.minecraft.absorption": "Cromagem",
+  "effect.minecraft.night_vision": "Lente",
+  "effect.minecraft.jump_boost": "Molas",
+  "effect.minecraft.fire_resistance": "Isolante",
+  "effect.minecraft.water_breathing": "Pulmão",
+  "effect.minecraft.glowing": "Farol"
 }

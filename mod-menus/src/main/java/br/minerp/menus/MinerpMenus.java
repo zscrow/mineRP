@@ -91,6 +91,7 @@ public class MinerpMenus implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(PartsPayload.TYPE, PartsPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SkillHudPayload.TYPE, SkillHudPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ToastPayload.TYPE, ToastPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(AnimPayload.TYPE, AnimPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(SkillKeyPayload.TYPE, SkillKeyPayload.CODEC);
         FxParticles.init();
         SkillManager.init();

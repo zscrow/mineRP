@@ -731,3 +731,26 @@ plus(true).save('plus_hover.png');
   }
   console.log('cromo e corações em camadas gerados');
 }
+
+// ---------------------------------------------------------------- tooltip steampunk (fundo e moldura, nine-slice 24x24, borda 9)
+{
+  const SPR = path.join(__dirname, '..', 'src', 'main', 'resources', 'assets', 'minecraft', 'textures', 'gui', 'sprites', 'tooltip');
+  fs.mkdirSync(SPR, { recursive: true });
+  const N = 24;
+  const bg = new Img(N, N), fr = new Img(N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const d = Math.min(x, y, N - 1 - x, N - 1 - y);
+    if (d === 5) bg.px(x, y, [13, 9, 5, 250]);
+    else if (d >= 6) bg.px(x, y, [24, 17, 10, 246]);
+    if (d === 6) fr.px(x, y, [110, 74, 28, 255]);
+    else if (d === 7) fr.px(x, y, [200, 146, 58, 255]);
+    else if (d === 8) fr.px(x, y, [227, 181, 103, 255]);
+  }
+  for (const [x, y] of [[7, 7], [N - 8, 7], [7, N - 8], [N - 8, N - 8]]) fr.px(x, y, [255, 227, 154, 255]);
+  fs.writeFileSync(path.join(SPR, 'background.png'), encodePng(bg));
+  fs.writeFileSync(path.join(SPR, 'frame.png'), encodePng(fr));
+  const meta = JSON.stringify({ gui: { scaling: { type: 'nine_slice', width: N, height: N, border: 9 } } });
+  fs.writeFileSync(path.join(SPR, 'background.png.mcmeta'), meta);
+  fs.writeFileSync(path.join(SPR, 'frame.png.mcmeta'), meta);
+  console.log('tooltip steampunk gerado');
+}

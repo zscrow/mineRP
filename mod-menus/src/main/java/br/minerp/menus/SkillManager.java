@@ -291,7 +291,38 @@ public final class SkillManager {
         sendHud(p);
     }
 
+    /** Pose de cada habilidade (tocada em todo mundo que está vendo o jogador). */
+    private static String animFor(String act) {
+        return switch (act) {
+            case "jato", "lanca" -> "punch";
+            case "onda", "pulso", "tesla" -> "spread";
+            case "pistao" -> "crouch";
+            case "arrancada", "locomotiva", "propulsor" -> "dash";
+            case "barreira" -> "guard";
+            case "sonar", "visor", "olho", "foco", "conhecimento", "overclock" -> "head";
+            case "reanimar", "folego" -> "chest";
+            default -> null;
+        };
+    }
+
+    private static void playAnim(ServerPlayer p, String act) {
+        String a = animFor(act);
+        if (a == null) {
+            return;
+        }
+        AnimPayload payload = new AnimPayload(p.getUUID().toString(), a);
+        if (ServerPlayNetworking.canSend(p, AnimPayload.TYPE)) {
+            ServerPlayNetworking.send(p, payload);
+        }
+        for (ServerPlayer o : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(p)) {
+            if (ServerPlayNetworking.canSend(o, AnimPayload.TYPE)) {
+                ServerPlayNetworking.send(o, payload);
+            }
+        }
+    }
+
     private static boolean run(ServerPlayer p, String act) {
+        playAnim(p, act);
         ServerLevel l = p.serverLevel();
         Vec3 pos = p.position();
         Vec3 eye = p.getEyePosition();
