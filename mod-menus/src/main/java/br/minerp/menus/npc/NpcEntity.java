@@ -61,6 +61,15 @@ public class NpcEntity extends PathfinderMob {
             if (playerClose()) {
                 return false;
             }
+            long t = npc.level().getDayTime() % 24000L;
+            if (t >= 5500 && t < 12500) { // do meio-dia até o anoitecer fica no posto
+                if (stage != 3 && npc.blockPosition().distSqr(npc.home) > 2) {
+                    stage = 3;
+                    timeout = 400;
+                    npc.getNavigation().moveTo(npc.home.getX() + 0.5, npc.home.getY(), npc.home.getZ() + 0.5, 0.55);
+                }
+                return stage == 3;
+            }
             return stage != 0 || --wait <= 0;
         }
 

@@ -87,6 +87,15 @@ public class MinerpMenusClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(br.minerp.menus.AnimPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
                     boolean ok = false;
+                    if (payload.anim().equals("fly_stop")) {
+                        if (PAL) {
+                            try {
+                                PalAnim.stop(java.util.UUID.fromString(payload.uuid()));
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        return;
+                    }
                     if (PAL) {
                         try {
                             ok = PalAnim.play(java.util.UUID.fromString(payload.uuid()), payload.anim());

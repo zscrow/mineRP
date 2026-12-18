@@ -18,7 +18,24 @@ public final class AnimState {
     private AnimState() {
     }
 
+    private static String generic(String a) {
+        return switch (a) {
+            case "jato", "lanca" -> "punch";
+            case "onda", "pulso", "tesla" -> "spread";
+            case "pistao" -> "crouch";
+            case "arrancada", "locomotiva", "propulsor" -> "dash";
+            case "barreira" -> "guard";
+            case "sonar", "visor", "olho", "foco", "conhecimento", "overclock" -> "head";
+            case "reanimar", "folego" -> "chest";
+            default -> "";
+        };
+    }
+
     public static void start(String uuid, String anim) {
+        anim = generic(anim);
+        if (anim.isEmpty()) {
+            return;
+        }
         try {
             PLAYING.put(UUID.fromString(uuid), new Play(anim, System.currentTimeMillis()));
         } catch (IllegalArgumentException ignored) {
