@@ -32,8 +32,15 @@ public final class MenuManager {
         open(id, parseData(data));
     }
 
+    /** Dados do último menu aberto (o comando de skin atualiza o botão sem reabrir). */
+    public static Map<String, String> lastData;
+
     public static void open(String id, Map<String, String> data) {
         Minecraft mc = Minecraft.getInstance();
+        for (String k : PartsState.KEYS) {
+            data.put("skin_" + k, SkinOption.enabled(k) ? "1" : "0");
+        }
+        lastData = data;
         JsonObject def = MENUS.get(id);
         if (def == null) {
             if (mc.player != null) {

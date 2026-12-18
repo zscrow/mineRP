@@ -26,8 +26,16 @@ import org.lwjgl.glfw.GLFW;
 public class MinerpMenusClient implements ClientModInitializer {
 
     private static KeyMapping openProfileKey;
-    private static KeyMapping wheelKey;
+    private static boolean middleDown;
     private static final Map<String, KeyMapping> SKILL_KEYS = new LinkedHashMap<>();
+
+    private static void refreshSkinData() {
+        if (MenuManager.lastData != null) {
+            for (String k : PartsState.KEYS) {
+                MenuManager.lastData.put("skin_" + k, SkinOption.enabled(k) ? "1" : "0");
+            }
+        }
+    }
 
     @Override
     public void onInitializeClient() {
@@ -58,26 +66,35 @@ public class MinerpMenusClient implements ClientModInitializer {
         MinerpParticle.register();
         ClientPlayNetworking.registerGlobalReceiver(br.minerp.menus.AnimPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> AnimState.start(payload.uuid(), payload.anim())));
-        net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
-            if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer pr) {
-                helper.register(new CyborgLayer(pr));
-            }
-        });
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->
-                dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("minerpskin").executes(ctx -> {
-                    boolean on = SkinOption.toggle();
-                    ToastHud.show("gear", "Skin dos Cromos", on ? "Ligada" : "Desligada");
-                    return 1;
-                })));
+                dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("minerpskin")
+                        .executes(ctx -> {
+                            boolean on = SkinOption.toggleAll();
+                            ToastHud.show("gear", "Skin de cromo", on ? "Todas as partes ligadas" : "Todas as partes desligadas");
+                            refreshSkinData();
+                            return 1;
+                        })
+                        .then(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument("parte", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .executes(ctx -> {
+                                    String slot = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "parte");
+                                    if (java.util.Arrays.asList(PartsState.KEYS).contains(slot)) {
+                                        boolean on = SkinOption.toggle(slot);
+                                        ToastHud.show("gear", "Skin de cromo", (on ? "Ligada: " : "Desligada: ") + slot);
+                                        refreshSkinData();
+                                    }
+                                    return 1;
+                                }))));
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
+                net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((sc, g, mx, my, dt) -> ToastHud.draw(g)));
         HudRenderCallback.EVENT.register((g, tracker) -> {
             SkillHud.draw(g);
-            ToastHud.draw(g);
+            if (Minecraft.getInstance().screen == null) {
+                ToastHud.draw(g);
+            }
         });
         ClientPlayNetworking.registerGlobalReceiver(ToastPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> ToastHud.show(payload.icon(), payload.title(), payload.text())));
-        // Roda de habilidades: segure o botão do meio do mouse, arraste e solte.
-        wheelKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.minerpmenus.roda", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, "key.categories.minerpmenus"));
+
 
         // Tecla para abrir o perfil (roda /me no servidor, que responde abrindo o menu).
         openProfileKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
@@ -91,11 +108,16 @@ public class MinerpMenusClient implements ClientModInitializer {
                     }
                 }
             }
-            while (wheelKey.consumeClick()) {
-                if (client.player != null && client.screen == null && SkillHud.any()) {
+            // Roda de habilidades: botão do meio (scroll) apertado. Lido direto do mouse porque o "pegar bloco" já usa essa tecla.
+            boolean mid = org.lwjgl.glfw.GLFW.glfwGetMouseButton(client.getWindow().getWindow(), org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            if (mid && !middleDown && client.player != null && client.screen == null) {
+                if (SkillHud.any()) {
                     client.setScreen(new SkillWheelScreen());
+                } else {
+                    ToastHud.show("gear", "Roda de habilidades", "Equipe uma habilidade ativa no Equipamento.");
                 }
             }
+            middleDown = mid;
             while (openProfileKey.consumeClick()) {
                 if (client.player != null && client.screen == null) {
                     client.player.connection.sendCommand("me");

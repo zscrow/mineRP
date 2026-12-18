@@ -78,7 +78,9 @@ public final class ToastHud {
             float out = Math.min(1f, (t.life - age) / 300f);
             float slide = (1f - (float) (1 - Math.pow(1 - in, 3))) * 1f + (1f - out);
             int w = Math.max(120, Math.max(mc.font.width(t.title), (int) (mc.font.width(t.text) * 0.85f)) + 44);
-            int x = g.guiWidth() - w - 8 + (int) (slide * (w + 12));
+            int x = (g.guiWidth() - w) / 2;
+            g.pose().pushPose();
+            g.pose().translate(0, -slide * 60f, 400);
 
             RenderSystem.enableBlend();
             // moldura de latão com cantos chanfrados
@@ -116,6 +118,7 @@ public final class ToastHud {
             // barra de tempo
             int bw = (int) ((w - 6) * (1f - age / (float) t.life));
             g.fill(x + 3, y + 30, x + 3 + Math.max(0, bw), y + 31, 0xFFC8923A);
+            g.pose().popPose();
             y += 38;
         }
         RenderSystem.disableBlend();

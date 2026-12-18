@@ -134,6 +134,12 @@ console.log('menus gerados: perfil');
       const xs = col === 'L' ? { style: 17, p: 46, a: 76 } : { style: 214, p: 246, a: 276 };
       slotXY[slot] = { p: [xs.p, y0 + 10], a: [xs.a, y0 + 10] };
       m.push(text(col === 'L' ? 17 : 214, y0, NAME[slot] + '  &8[' + KEYS[slot] + ']', { scale: 0.65, color: GOLD }));
+      // skin de cromo desta parte: liga/desliga só ela
+      for (const v of [0, 1]) {
+        m.push({ type: 'button', x: col === 'L' ? 66 : 270, y: y0 - 2, w: 30, h: 11, texture: T('btn.png'), hover: T('btn_hover.png'), tw: 68, th: 18,
+          text: v ? 'ON' : 'OFF', action: 'command:minerpskin ' + slot, if: 'skin_' + slot + '==' + v,
+          tooltip: v ? '&aSkin de cromo LIGADA nesta parte\n&7Clique para desligar.' : '&7Skin de cromo desligada nesta parte\n&eClique para ligar (substitui o pedaço da sua skin).' });
+      }
       // estilo da skin
       for (let s = 1; s <= 3; s++) {
         m.push({ type: 'button', x: xs.style, y: y0 + 11, w: 26, h: 22, texture: T('btn.png'), hover: T('btn_hover.png'), tw: 68, th: 18, text: STYLE_NAMES[s - 1].slice(0, 3),
@@ -178,7 +184,6 @@ console.log('menus gerados: perfil');
     gearsHeader(m);
     m.push(text(160, 14, 'MODIFICAÇÕES CORPORAIS', { align: 'center', scale: 1.05, color: GOLD }));
     m.push(text(236, 163, '&7Cromos: &b{cromos}', { scale: 0.8 }));
-    m.push(btn(18, 200, 96, 'SKIN CROMO', 'command:minerpskin', { h: 14, tooltip: '&7Liga/desliga as peças na sua skin (desligado por padrão)' }));
     m.push(btn(284, 158, 16, '?', 'menu:ajuda_equipamento', { h: 16, tooltip: '&eClique para ver como funciona' }));
     m.push(btn(228, 176, 76, 'ÁRVORE', 'command:modtree'));
     m.push(btn(228, 197, 76, 'FECHAR', 'close'));

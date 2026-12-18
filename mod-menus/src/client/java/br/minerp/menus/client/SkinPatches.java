@@ -71,24 +71,32 @@ public final class SkinPatches {
 
     private void head(int l) {
         switch (l) {
-            case 1 -> plate(9, 14, 6, 2);
+            case 1 -> {
+                plate(9, 14, 6, 2);
+                plate(25, 13, 6, 2);
+            }
             case 2 -> {
                 gear(3, 11);
                 gear(19, 11);
+                gear(28, 11);
             }
             case 3 -> {
                 ring(14, 12);
                 hline(16, 12, 4, C.EDGE);
                 hline(16, 13, 4, C.LO);
+                vpipe(27, 9, 6);
             }
             case 4 -> {
                 band(8, 9, 8, 1);
                 px(10, 9, C.GLOW);
                 px(13, 9, C.GLOW);
+                band(24, 12, 8, 1);
             }
             default -> {
                 px(10, 12, C.GLOW);
                 px(13, 12, C.GLOW);
+                px(26, 10, C.GLOW);
+                px(29, 10, C.GLOW);
             }
         }
     }
@@ -125,6 +133,7 @@ public final class SkinPatches {
                 px(23, 29, C.GLOW);
             }
             case 2 -> {
+                vpipe(35, 21, 8);
                 for (int i = 0; i < 8; i++) {
                     px(20 + i, 20 + i + 1, C.EDGE);
                     px(20 + i, 20 + i + 2, C.LO);
@@ -132,6 +141,7 @@ public final class SkinPatches {
                 }
             }
             case 3 -> {
+                plate(33, 22, 6, 3);
                 for (int y = 21; y <= 26; y += 2) {
                     hline(17, y, 2, C.EDGE);
                     hline(29, y, 2, C.EDGE);
@@ -146,6 +156,7 @@ public final class SkinPatches {
             }
             default -> {
                 plate(22, 21, 4, 4);
+                port(35, 25, true);
                 port(23, 22, true);
             }
         }
@@ -183,6 +194,8 @@ public final class SkinPatches {
     private void limb(int l, int bx, int by, boolean arm) {
         int top = by + 4;
         int f0 = bx, f1 = bx + 4, f2 = bx + 8, f3 = bx + 12;
+        if (l == 2) plate(f3, top + 2, 4, 3); // costas do braço/perna
+        if (l == 3) plate(f3, top + 6, 4, 3);
         if (arm) {
             switch (l) {
                 case 1 -> band(bx, top + 9, 16, 2);

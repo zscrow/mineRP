@@ -35,54 +35,20 @@ public final class SkinPatcher {
     private SkinPatcher() {
     }
 
-    /** Textura de sobreposição (só as peças) do jogador, ou null se ele não tem peças / a opção está desligada. */
-    public static ResourceLocation overlayTexture(UUID id) {
-        if (!RenderSystem.isOnRenderThread() || !SkinOption.enabled()) {
-            return null;
-        }
-        int[] lv = PartsState.get(id);
-        boolean any = false;
-        if (lv != null) {
-            for (int v : lv) {
-                any |= v > 0;
-            }
-        }
-        Entry e = CACHE.get(id);
-        if (!any) {
-            if (e != null) {
-                release(CACHE.remove(id));
-            }
-            return null;
-        }
-        int[] st = PartsState.styles(id);
-        if (st == null) {
-            st = new int[lv.length];
-            Arrays.fill(st, 1);
-        }
-        String sig = Arrays.toString(lv) + Arrays.toString(st);
-        if (e != null && e.loc != null && sig.equals(e.sig)) {
-            return e.loc;
-        }
-        if (e == null) {
-            e = new Entry();
-            CACHE.put(id, e);
-        }
-        release(e);
-        e.sig = sig;
-        e.tex = new DynamicTexture(SkinPatches.overlay(lv, st));
-        e.loc = ResourceLocation.fromNamespaceAndPath(MinerpMenus.MOD_ID, "cyborg/" + id.toString().replace("-", "") + "/" + Integer.toHexString(sig.hashCode()) + "_" + (System.currentTimeMillis() & 0xFFFF));
-        Minecraft.getInstance().getTextureManager().register(e.loc, e.tex);
-        return e.loc;
-    }
-
     public static PlayerSkin patch(UUID id, PlayerSkin skin) {
-        if (true) {
-            return skin; // a skin original nunca mais é alterada (compatível com Skin Layers 3D, ETF e Iris)
-        }
+
         if (skin == null || !RenderSystem.isOnRenderThread()) {
             return skin;
         }
-        int[] lv = SkinOption.enabled() ? PartsState.get(id) : null;
+        int[] lv = PartsState.get(id);
+        if (lv != null) {
+            lv = lv.clone();
+            for (int i = 0; i < lv.length; i++) {
+                if (!SkinOption.enabled(PartsState.KEYS[i])) {
+                    lv[i] = 0;
+                }
+            }
+        }
         boolean any = false;
         if (lv != null) {
             for (int v : lv) {
