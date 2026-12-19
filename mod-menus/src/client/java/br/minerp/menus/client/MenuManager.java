@@ -32,13 +32,21 @@ public final class MenuManager {
         open(id, parseData(data));
     }
 
-    /** Dados do último menu aberto (o comando de skin atualiza o botão sem reabrir). */
-    public static Map<String, String> lastData;
-
     public static void open(String id, Map<String, String> data) {
         Minecraft mc = Minecraft.getInstance();
-        for (String k : PartsState.KEYS) {
-            data.put("skin_" + k, SkinOption.enabled(k) ? "1" : "0");
+        SkillHud.KEYS.forEach((slot, key) -> {
+            data.put("key_" + slot, key.getTranslatedKeyMessage().getString());
+            data.put("short_" + slot, SkillHud.shortKey(key));
+        });
+        if (id.equals("tanque")) {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) data.put("inventory", "1");
+            if (mc.screen instanceof JsonMenuScreen cur && cur.menuId().equals("tanque")) {
+                data.put("inventory", "1".equals(cur.value("inventory")) ? "1" : "0");
+            }
+        }
+        if (id.equals("tanque") && mc.screen instanceof JsonMenuScreen cur) {
+            data.put("clinic", cur.menuId().equals("equipamento") || (cur.menuId().equals("tanque")
+                    && "1".equals(cur.value("clinic"))) ? "1" : "0");
         }
         if (mc.screen instanceof JsonMenuScreen cur && cur.menuId().equals(id)) {
             String sel = cur.selection();
@@ -47,7 +55,6 @@ public final class MenuManager {
             }
             JsonMenuScreen.skipAnim = true;
         }
-        lastData = data;
         JsonObject def = MENUS.get(id);
         if (def == null) {
             if (mc.player != null) {
@@ -83,6 +90,8 @@ public final class MenuManager {
         @Override
         public void onResourceManagerReload(ResourceManager manager) {
             MENUS.clear();
+            SkinPatcher.clear();
+            SkinPatches.clearCache();
             Map<ResourceLocation, Resource> found =
                     manager.listResources("menus", id -> id.getPath().endsWith(".json"));
             for (Map.Entry<ResourceLocation, Resource> entry : found.entrySet()) {

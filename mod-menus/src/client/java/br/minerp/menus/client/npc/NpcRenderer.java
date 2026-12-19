@@ -26,8 +26,8 @@ import java.util.UUID;
 /** Desenha o NPC como um jogador, com um banner steampunk (placa de latão + engrenagens girando) sobre a cabeça. */
 public class NpcRenderer extends LivingEntityRenderer<NpcEntity, PlayerModel<NpcEntity>> {
 
-    private static final ResourceLocation BANNER = ResourceLocation.parse("minerpmenus:textures/entity/npc_banner.png");
-    private static final ResourceLocation GEAR = ResourceLocation.parse("minerpmenus:textures/entity/npc_gear.png");
+    private static final ResourceLocation BANNER = ResourceLocation.parse("minerpmenus:textures/gui/foundry/sign.png");
+    private static final ResourceLocation GEAR = ResourceLocation.parse("minerpmenus:textures/gui/foundry/wheel.png");
     private static final Map<String, GameProfile> PROFILES = new HashMap<>();
 
     private final PlayerModel<NpcEntity> wide;
@@ -82,42 +82,41 @@ public class NpcRenderer extends LivingEntityRenderer<NpcEntity, PlayerModel<Npc
         }
         float time = npc.tickCount + partialTick;
         pose.pushPose();
-        pose.translate(0, npc.getBbHeight() + 0.55 + Math.sin(time * 0.07) * 0.03, 0);
+        pose.translate(0, npc.getBbHeight() + 0.71 + Math.sin(time * 0.07) * 0.03, 0);
         pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        pose.scale(0.022f, -0.022f, 0.022f);
+        pose.scale(0.019f, -0.019f, 0.019f);
         int full = 0xF000F0;
 
         // placa
-        quad(buffers, pose.last().pose(), BANNER, -48, -14, 96, 28, 0f, full);
+        quad(buffers, pose.last().pose(), BANNER, -70, -16, 140, 32, 0f, full);
         // engrenagens girando nas laterais
         for (int side = -1; side <= 1; side += 2) {
             pose.pushPose();
-            pose.translate(side * 54, 0, -0.2);
-            pose.mulPose(Axis.ZP.rotationDegrees(time * 4f * side));
+            pose.translate(side * 59.25, 0, 0.15);
+            pose.mulPose(Axis.ZP.rotationDegrees(time * 0.9f * side));
             quad(buffers, pose.last().pose(), GEAR, -9, -9, 18, 18, 0f, full);
             pose.popPose();
         }
-        // textos
         Font font = Minecraft.getInstance().font;
-        String name = npc.npcName();
-        pose.pushPose();
-        pose.translate(0, 0, 0.5);
-        float fit = Math.min(1f, 78f / Math.max(1, font.width(name)));
-        pose.scale(fit, fit, 1f);
-        font.drawInBatch(name, -font.width(name) / 2f, -9f, 0xFFF2D9A6, true, pose.last().pose(), buffers,
-                Font.DisplayMode.POLYGON_OFFSET, 0, full);
         String sub = npc.subtitle();
-        if (!sub.isEmpty()) {
-            pose.scale(0.75f, 0.75f, 1f);
-            font.drawInBatch(sub, -font.width(sub) / 2f, 1f, 0xFF35E6FF, false, pose.last().pose(), buffers,
-                    Font.DisplayMode.POLYGON_OFFSET, 0, full);
-        }
+        label(pose, buffers, font, npc.npcName(), sub.isBlank() ? 0 : -5, 1f, 0xFFFFDF98, full);
+        if (!sub.isBlank()) label(pose, buffers, font, sub, 5, .78f, 0xFF88F1D4, full);
         pose.popPose();
+    }
+
+    private static void label(PoseStack pose, MultiBufferSource buffers, Font font, String text,
+                              float y, float size, int color, int light) {
+        float scale = Math.min(size, 88f / Math.max(1, font.width(text)));
+        pose.pushPose();
+        pose.translate(0, y, .55);
+        pose.scale(scale, scale, 1);
+        font.drawInBatch(text, -font.width(text) / 2f, -4f, color, true, pose.last().pose(), buffers,
+                Font.DisplayMode.POLYGON_OFFSET, 0, light);
         pose.popPose();
     }
 
     private static void quad(MultiBufferSource buffers, Matrix4f m, ResourceLocation tex, float x, float y, float w, float h, float z, int light) {
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(tex));
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(tex));
         vc.addVertex(m, x, y + h, z).setColor(-1).setUv(0f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, -1);
         vc.addVertex(m, x + w, y + h, z).setColor(-1).setUv(1f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, -1);
         vc.addVertex(m, x + w, y, z).setColor(-1).setUv(1f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, -1);

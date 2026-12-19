@@ -311,7 +311,7 @@ public class NpcEntity extends PathfinderMob {
                         getZ() + (random.nextDouble() - 0.5), 2, 0.1, 0.1, 0.1, 0.02);
             }
             if (tickCount % 40 == 0) {
-                sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 2.6, getZ(), 2, 0.15, 0.05, 0.15, 0.005);
+                sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 3.05, getZ(), 2, 0.15, 0.05, 0.15, 0.005);
             }
         }
     }

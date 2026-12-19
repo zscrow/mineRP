@@ -30,6 +30,7 @@ public final class SkinPatcher {
         long retryAt;
         NativeImage orig; // skin sem as peças, para repintar o brilho
         int[] lv, st;
+        boolean slim;
         int animKey = -1;
     }
 
@@ -44,14 +45,6 @@ public final class SkinPatcher {
             return skin;
         }
         int[] lv = PartsState.get(id);
-        if (lv != null) {
-            lv = lv.clone();
-            for (int i = 0; i < lv.length; i++) {
-                if (!SkinOption.enabled(PartsState.KEYS[i])) {
-                    lv[i] = 0;
-                }
-            }
-        }
         boolean any = false;
         if (lv != null) {
             for (int v : lv) {
@@ -70,7 +63,7 @@ public final class SkinPatcher {
             st = new int[lv.length];
             Arrays.fill(st, 1);
         }
-        String sig = Arrays.toString(lv) + Arrays.toString(st);
+        String sig = skin.model().name() + Arrays.toString(lv) + Arrays.toString(st);
         if (e != null && e.tex != null && e.base.equals(skin.texture()) && e.sig.equals(sig)) {
             animate(id, e);
             return with(skin, e.loc);
@@ -96,7 +89,8 @@ public final class SkinPatcher {
         e.animKey = -1;
         SkinPatches.pulse = 0.5f;
         SkinPatches.flash = 0f;
-        SkinPatches.apply(img, lv, st);
+        e.slim = skin.model() == PlayerSkin.Model.SLIM;
+        SkinPatches.apply(img, lv, st, e.slim);
         e.base = skin.texture();
         e.sig = sig;
         e.tex = new DynamicTexture(img);
@@ -121,7 +115,7 @@ public final class SkinPatcher {
         px.copyFrom(e.orig);
         SkinPatches.pulse = Math.round(pulse * 6) / 6f;
         SkinPatches.flash = Math.round(flash * 8) / 8f;
-        SkinPatches.apply(px, e.lv, e.st);
+        SkinPatches.apply(px, e.lv, e.st, e.slim);
         e.tex.upload();
     }
 
@@ -129,7 +123,21 @@ public final class SkinPatcher {
         return new PlayerSkin(loc, s.textureUrl(), s.capeTexture(), s.elytraTexture(), s.model(), s.secure());
     }
 
+    static void clear() {
+        CACHE.values().forEach(SkinPatcher::release);
+        CACHE.clear();
+        SkinPreview.clear();
+    }
+
+    static void forget(UUID id) {
+        release(CACHE.remove(id));
+    }
+
     private static void release(Entry e) {
+        if (e != null && e.orig != null) {
+            e.orig.close();
+            e.orig = null;
+        }
         if (e != null && e.loc != null) {
             Minecraft.getInstance().getTextureManager().release(e.loc);
             e.loc = null;
@@ -138,7 +146,7 @@ public final class SkinPatcher {
     }
 
     /** Lê os pixels da skin direto da GPU (a textura carregada não guarda a imagem). */
-    private static NativeImage readBack(ResourceLocation loc) {
+    static NativeImage readBack(ResourceLocation loc) {
         try {
             String dbg = System.getProperty("minerp.debugskin");
             if (dbg != null) {
@@ -150,7 +158,7 @@ public final class SkinPatcher {
             t.bind();
             int w = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
             int h = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-            if (w < 64 || h < 64 || w != h) {
+            if (w < 64 || w % 64 != 0 || w != h) {
                 return null;
             }
             NativeImage img = new NativeImage(w, h, false);

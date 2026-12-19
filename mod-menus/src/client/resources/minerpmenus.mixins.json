@@ -8,6 +8,8 @@
     "EffectDurationMixin",
     "GuiHeartsMixin",
     "GuiEffectsMixin",
+    "ContainerPosition",
+    "InventoryTitleMixin",
     "TooltipFrameMixin"
   ],
   "injectors": {

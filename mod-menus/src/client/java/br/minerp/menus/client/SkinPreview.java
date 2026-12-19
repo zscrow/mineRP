@@ -15,85 +15,79 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import com.mojang.blaze3d.platform.Lighting;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.HashMap;
+import net.minecraft.client.resources.PlayerSkin;
+import java.util.Arrays;
 import java.util.Map;
 
-/** Boneco 3D girando, vestindo uma das skins de cobre inteira (para escolher o estilo no menu de skins). */
+/** Prévia sem armadura. Usa a textura original e a mesma composição do mundo. */
 public final class SkinPreview {
-
-    private static final Map<Integer, ResourceLocation> TEX = new HashMap<>();
+    private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(MinerpMenus.MOD_ID, "skinprev/workshop");
     private static PlayerModel<?> model;
+    private static String signature;
+    private static boolean slim;
 
-    // camada 2 (o resto é camada base: buracos viram metal escuro)
-    private static final int[][] OUTER = {{32, 0, 32, 16}, {16, 32, 24, 16}, {40, 32, 16, 16}, {48, 48, 16, 16}, {0, 32, 16, 16}, {0, 48, 16, 16}};
+    private SkinPreview() {}
 
-    private SkinPreview() {
+    static void clear() {
+        if (signature != null) Minecraft.getInstance().getTextureManager().release(TEX);
+        signature = null;
+        model = null;
     }
 
-    private static boolean outer(int x, int y) {
-        for (int[] r : OUTER) {
-            if (x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static ResourceLocation texture(int n) {
-        return TEX.computeIfAbsent(n, k -> {
-            try {
-                var res = Minecraft.getInstance().getResourceManager().getResource(
-                        ResourceLocation.fromNamespaceAndPath(MinerpMenus.MOD_ID, "textures/gui/skins/preset_" + k + ".png"));
-                if (res.isEmpty()) {
-                    return null;
-                }
-                NativeImage img;
-                try (var in = res.get().open()) {
-                    img = NativeImage.read(in);
-                }
-                for (int y = 0; y < img.getHeight(); y++) {
-                    for (int x = 0; x < img.getWidth(); x++) {
-                        int p = img.getPixelRGBA(x, y);
-                        int a = (p >>> 24) & 0xFF;
-                        if (a <= 1 && !outer(x, y)) {
-                            img.setPixelRGBA(x, y, 0xFF10182A); // metal escuro (abgr)
-                        } else if (a <= 1) {
-                            img.setPixelRGBA(x, y, 0);
-                        } else if (a == 254) {
-                            img.setPixelRGBA(x, y, p | 0xFF000000);
-                        }
-                    }
-                }
-                ResourceLocation loc = ResourceLocation.fromNamespaceAndPath(MinerpMenus.MOD_ID, "skinprev/" + k);
-                Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
-                return loc;
-            } catch (Exception ex) {
-                return null;
-            }
-        });
-    }
-
-    /** cx/feetY em pixels de tela; sc = pixels por bloco. */
-    public static void draw(GuiGraphics g, float cx, float feetY, float sc, int preset, float rotDeg) {
-        ResourceLocation tex = texture(preset);
-        if (tex == null) {
-            return;
-        }
+    private static boolean prepare(Map<String, String> data, String part, int trial) {
         Minecraft mc = Minecraft.getInstance();
-        if (model == null) {
-            model = new PlayerModel<>(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
+        if (mc.player == null || mc.getConnection() == null) return false;
+        var info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+        if (info == null) return false;
+        PlayerSkin base = info.getSkin();
+        boolean narrow = base.model() == PlayerSkin.Model.SLIM;
+        int[] styles = new int[PartsState.KEYS.length];
+        int[] levels = new int[styles.length];
+        for (int i = 0; i < styles.length; i++) {
+            String k = PartsState.KEYS[i];
+            boolean chosen = k.equals(part) || part.equals("all");
+            styles[i] = chosen && trial >= 0 ? trial : Integer.parseInt(data.getOrDefault("st_" + k, "1"));
+            if (styles[i] > 0 && (chosen || !data.getOrDefault("lk_" + k, "0").equals("0"))) levels[i] = 1;
         }
+        String sig = base.texture().toString() + narrow + Arrays.toString(styles) + Arrays.toString(levels);
+        if (sig.equals(signature)) return true;
+        NativeImage img = SkinPatcher.readBack(base.texture());
+        if (img == null) return false;
+        SkinPatches.apply(img, levels, styles, narrow);
+        mc.getTextureManager().register(TEX, new DynamicTexture(img));
+        signature = sig;
+        if (model == null || slim != narrow) {
+            slim = narrow;
+            model = new PlayerModel<>(mc.getEntityModels().bakeLayer(slim ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER), slim);
+            model.young = false;
+        }
+        return true;
+    }
+
+    static void draw(GuiGraphics g, Map<String, String> data, String part, int trial,
+                     float cx, float cy, float height, float rotation, boolean arms) {
+        if (!prepare(data, part, trial)) return;
         PoseStack ps = g.pose();
         ps.pushPose();
-        ps.translate(cx, feetY, 150);
+        ps.translate(cx, cy, 150);
+        float sc = height / (arms ? 1.39f : 2.16f);
         ps.scale(sc, sc, sc);
-        ps.translate(0, -1.5, 0);
-        ps.mulPose(Axis.YP.rotationDegrees(rotDeg));
+        ps.mulPose(Axis.YP.rotationDegrees(rotation));
+        ps.translate(0, arms ? -0.375 : -0.5, 0);
         model.rightArm.zRot = 0.06f;
         model.leftArm.zRot = -0.06f;
+        model.rightSleeve.copyFrom(model.rightArm);
+        model.leftSleeve.copyFrom(model.leftArm);
         Lighting.setupForEntityInInventory();
-        VertexConsumer vc = g.bufferSource().getBuffer(RenderType.entityTranslucent(tex));
-        model.renderToBuffer(ps, vc, 15728880, OverlayTexture.NO_OVERLAY, -1);
+        VertexConsumer vc = g.bufferSource().getBuffer(RenderType.entityTranslucent(TEX));
+        if (arms) {
+            for (var piece : new net.minecraft.client.model.geom.ModelPart[]{
+                    model.rightArm, model.leftArm, model.rightSleeve, model.leftSleeve}) {
+                piece.render(ps, vc, 15728880, OverlayTexture.NO_OVERLAY);
+            }
+        } else {
+            model.renderToBuffer(ps, vc, 15728880, OverlayTexture.NO_OVERLAY, -1);
+        }
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();

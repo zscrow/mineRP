@@ -47,9 +47,11 @@ public final class ToastHud {
                 TOASTS.remove(0);
             }
         }
+        TOASTS.remove(t);
+        TOASTS.add(t);
         t.title = title;
         t.text = text;
-        t.life = 3800;
+        t.life = 2500;
         if (icon.equals("gear") || icon.isEmpty()) {
             t.gear = true;
             t.icon = null;
@@ -71,7 +73,21 @@ public final class ToastHud {
         }
         long now = Util.getMillis();
         TOASTS.removeIf(t -> now - t.start > t.life);
-        int y = 8;
+        if (TOASTS.isEmpty()) return;
+        if (mc.screen instanceof JsonMenuScreen menu) {
+            Toast last = TOASTS.getLast();
+            String msg = last.title + "  •  " + last.text;
+            int w = Math.min(g.guiWidth() - 16, mc.font.width(msg) + 14);
+            int x = (g.guiWidth() - w) / 2;
+            int y = Math.max(1, menu.top() - 15);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 400);
+            HudPlate.rail(g, x, y, w, 13);
+            HudPlate.label(g, msg, g.guiWidth() / 2, y + 6, w - 6, HudPlate.GOLD);
+            g.pose().popPose();
+            return;
+        }
+        int y = 5;
         for (Toast t : TOASTS) {
             long age = now - t.start;
             float in = Math.min(1f, age / 260f);

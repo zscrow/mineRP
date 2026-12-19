@@ -304,7 +304,7 @@ function rpWithdraw(p: player, n: number):
 #  COMANDOS
 # ======================================================================
 
-# Abre o perfil com a tela personalizada do mod "Minerp Menus" (menu "perfil").
+# Abre o perfil com a tela personalizada do mod "Lost Foundry" (menu "perfil").
 function rpClean(s: text) :: text:
     set {_s} to {_s}
     replace all "|" with "/" in {_s}
@@ -319,7 +319,7 @@ function rpMenuMod(v: player, t: offlineplayer):
     set {_name} to rpClean({rp::%{_tu}%::name} ? "Desconhecido")
     set {_rpn} to rpClean({rp::%{_tu}%::rpname} ? "Não definido")
     set {_age} to rpClean({rp::%{_tu}%::rpage} ? "Não definida")
-    set {_bio} to rpClean({rp::%{_tu}%::rpbio} ? "")
+    set {_bio} to rpClean({rp::%{_tu}%::rpbio} ? "Sem registro")
     set {_cls} to rpClean({rp::%{_tu}%::class} ? "Sem classe")
     set {_lvl} to {rp::%{_tu}%::level} ? 1
     set {_cid} to {rp::%{_tu}%::cid} ? 0
@@ -330,8 +330,8 @@ function rpMenuMod(v: player, t: offlineplayer):
     set {_d} to "%{_d}%|nivel=%{_lvl}%|cid=%{_cid}%|desde=%{_since}%|historia=%{_bio}%|self=%{_self}%"
     execute console command "minerpmenu open %{_v}% perfil %{_d}%"
 
-command /me [<offlineplayer>]:
-    aliases: /perfil, /profile
+command /perfil [<offlineplayer>]:
+    aliases: /me, /profile
     description: Abre a sua identidade (admins: /me <jogador>)
     usage: /me [jogador]
     executable by: players
@@ -471,7 +471,7 @@ on join:
     wait 1 second
     rpApply(player)
     if {rp::%uuid of player%::class} is not set:
-        rpMsg(player, "Bem-vindo! Use &e/me &7para ver o seu perfil e &e/classe &7para escolher sua classe.")
+        rpMsg(player, "Bem-vindo! Use &e/perfil &7para ver o seu perfil e &e/classe &7para escolher sua classe.")
 
 on respawn:
     wait 1 tick

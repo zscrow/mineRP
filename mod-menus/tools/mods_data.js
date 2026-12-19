@@ -153,7 +153,7 @@ const ACTS = {
   ],
   torso: [
     ['barreira', 'Barreira de Vapor', 30, 'shield', 'Barreira que absorve 12 de dano por até 12s.'],
-    ['propulsor', 'Propulsor a Vapor', 40, 'firework_rocket', 'Você VOA por 10s soltando vapor pelas costas.'],
+    ['propulsor', 'Propulsor a Vapor', 3, 'firework_rocket', 'Gasta 1 carga por segundo de voo. Aperte de novo para pousar.'],
     ['tesla', 'Barreira Tesla', 60, 'lightning_rod', 'MASTER: barreira elétrica que absorve 40 de dano por 20s e eletrocuta quem te ataca.'],
   ],
   heart: [
@@ -162,8 +162,8 @@ const ACTS = {
     ['folego', 'Segundo Fôlego', 300, 'totem_of_undying', 'MASTER (automática): ao receber um golpe fatal, você sobrevive com 60% da vida.'],
   ],
   arms: [
-    ['jato', 'Jato de Ar Quente', 8, 'blaze_powder', 'Sopra um cone de ar escaldante: dano, fogo e empurrão.'],
-    ['lanca', 'Lança de Vapor', 12, 'crossbow', 'Dispara um raio de vapor superaquecido em linha reta.'],
+    ['jato', 'Jato de Ar Quente', 8, 'blaze_powder', 'Gasta 1 carga para incendiar e empurrar alvos em um cone.'],
+    ['lanca', 'Lança de Vapor', 12, 'crossbow', 'Gasta 1 carga para disparar um raio de vapor em linha reta.'],
     ['onda', 'Onda do Colosso', 30, 'anvil', 'MASTER: esmaga o chão e arremessa todos num raio de 7 blocos.'],
   ],
   legs: [
@@ -185,7 +185,7 @@ function describe(fx) {
   if (fx.red) out.push('-' + pct(fx.red) + ' de dano recebido');
   if (fx.proj) out.push('-' + pct(fx.proj) + ' de dano de projéteis');
   if (fx.fall) out.push(fx.fall >= 1 ? 'Sem dano de queda' : '-' + pct(fx.fall) + ' de dano de queda');
-  if (fx.hp) out.push('+' + fx.hp / 2 + ' coração(ões) de vida');
+  if (fx.hp) out.push('+' + fx.hp / 2 + (fx.hp === 2 ? ' coração' : ' corações'));
   if (fx.regen) out.push('Cura 1 coração a cada ' + fx.regen + 's');
   if (fx.xp) out.push('+' + pct(fx.xp) + ' de XP');
   if (fx.speed) out.push('+' + pct(fx.speed) + ' de velocidade');

@@ -65,6 +65,7 @@ public final class SkillManager {
     private static final Map<String, Def> DEFS = new HashMap<>();
     private static final Map<UUID, Map<String, String>> EQUIPPED = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<String, Integer>> COOLDOWN = new ConcurrentHashMap<>();
+    private static final Map<UUID, String> PASSIVES = new ConcurrentHashMap<>();
     private static final Map<UUID, Shield> SHIELDS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> FLIGHT = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> NOFALL = new ConcurrentHashMap<>();
@@ -100,6 +101,8 @@ public final class SkillManager {
 
     public static void forget(UUID id) {
         EQUIPPED.remove(id);
+        PASSIVES.remove(id);
+        NOFALL.remove(id);
         COOLDOWN.remove(id);
         SHIELDS.remove(id);
         FLIGHT.remove(id);
@@ -108,16 +111,31 @@ public final class SkillManager {
     /** csv: "head=sonar,torso=barreira" ("-" = nada). */
     public static void setEquipped(ServerPlayer p, String csv) {
         Map<String, String> m = new HashMap<>();
+        String[] sections = csv.split(";", 2);
+        csv = sections[0];
+        PASSIVES.put(p.getUUID(), sections.length == 2 ? sections[1] : "");
         if (!csv.equals("-") && !csv.isEmpty()) {
             for (String part : csv.split(",")) {
                 String[] kv = part.split("=");
-                if (kv.length == 2 && DEFS.containsKey(kv[1])) {
+                if (kv.length == 2 && DEFS.containsKey(kv[1]) && DEFS.get(kv[1]).slot.equals(kv[0])) {
                     m.put(kv[0], kv[1]);
                 }
             }
         }
         EQUIPPED.put(p.getUUID(), m);
+        if (FLIGHT.containsKey(p.getUUID()) && !"propulsor".equals(m.get("torso"))) endFlight(p);
         sendHud(p);
+    }
+
+    public static String backpack(ServerPlayer p) {
+        StringBuilder data = new StringBuilder();
+        for (String passive : PASSIVES.getOrDefault(p.getUUID(), "").split(",")) {
+            if (passive.matches("[a-z]+_[0-9]+")) data.append("|n_").append(passive).append("=3");
+        }
+        for (String act : EQUIPPED.getOrDefault(p.getUUID(), Map.of()).values()) {
+            data.append("|n_").append(DEFS.get(act).icon).append("=3");
+        }
+        return data.toString();
     }
 
     public static void sendHud(ServerPlayer p) {
@@ -126,6 +144,7 @@ public final class SkillManager {
         }
         StringBuilder sb = new StringBuilder();
         Map<String, String> eq = EQUIPPED.getOrDefault(p.getUUID(), Map.of());
+        sb.append(FuelTank.status(p)).append(',').append(FLIGHT.containsKey(p.getUUID())).append(';');
         for (String slot : new String[]{"head", "brain", "torso", "heart", "arms", "legs"}) {
             String act = eq.get(slot);
             if (act == null) {
@@ -180,7 +199,7 @@ public final class SkillManager {
             if (fe != null) {
                 if (now >= fe || !p.isAlive()) {
                     endFlight(p);
-                } else if (now % 20 == 0 && takeCoal(p) < 0) {
+                } else if ((fe - now) % 20 == 0 && !FuelTank.burn(p)) {
                     endFlight(p);
                 } else {
                     if (!p.getAbilities().mayfly) {
@@ -190,12 +209,7 @@ public final class SkillManager {
                     if (now % 2 == 0) {
                         flightSteam(p);
                     }
-                    if (now % 20 == 0) {
-                        int left = countCoal(p);
-                        if (left <= 5) {
-                            MinerpMenus.toast(p, "torso_9", "Propulsor", "Combustível restante: " + left + " s");
-                        }
-                    }
+                    if ((fe - now) % 20 == 0) sendHud(p);
                 }
             }
         }
@@ -289,6 +303,12 @@ public final class SkillManager {
             MinerpMenus.toast(p, d.icon(), d.name(), "Ativa sozinho num golpe fatal.");
             return;
         }
+        if (act.equals("jato") || act.equals("lanca") || act.equals("propulsor")) {
+            if (!FuelTank.burn(p)) {
+                MinerpMenus.toast(p, d.icon(), "Caldeira vazia", "Abasteça a mochila pelo inventário ou /perfil.");
+                return;
+            }
+        }
         boolean ok = run(p, act);
         if (ok && !act.equals("propulsor")) {
             startCooldown(p, d);
@@ -359,11 +379,8 @@ public final class SkillManager {
             case "barreira" -> shield(p, l, 12, 240, false);
             case "tesla" -> shield(p, l, 40, 400, true);
             case "propulsor" -> {
-                if (takeCoal(p) < 0) {
-                    MinerpMenus.toast(p, "torso_9", "Propulsor", "Sem combustível: abasteça o TANQUE (menu Equipamento) ou leve carvão no inventário.");
-                    return false;
-                }
                 FLIGHT.put(p.getUUID(), now + 24000);
+                sendHud(p);
                 p.getAbilities().mayfly = true;
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
@@ -633,39 +650,11 @@ public final class SkillManager {
         }
     }
 
-    private static boolean isCoal(net.minecraft.world.item.ItemStack st) {
-        return st.is(net.minecraft.world.item.Items.COAL) || st.is(net.minecraft.world.item.Items.CHARCOAL);
-    }
-
-    private static int countCoal(ServerPlayer p) {
-        int n = FuelTank.seconds(p);
-        for (net.minecraft.world.item.ItemStack st : p.getInventory().items) {
-            if (isCoal(st)) {
-                n += st.getCount();
-            }
-        }
-        return n;
-    }
-
-    /** Gasta 1 carvão (ou carvão vegetal) do inventário; devolve quantos sobraram, ou -1 se não havia. */
-    private static int takeCoal(ServerPlayer p) {
-        if (FuelTank.burn(p)) {
-            return countCoal(p);
-        }
-        for (net.minecraft.world.item.ItemStack st : p.getInventory().items) {
-            if (isCoal(st)) {
-                st.shrink(1);
-                return countCoal(p);
-            }
-        }
-        return -1;
-    }
-
     private static void endFlight(ServerPlayer p) {
         FLIGHT.remove(p.getUUID());
         Def fd = DEFS.get("propulsor");
         if (fd != null) {
-            COOLDOWN.computeIfAbsent(p.getUUID(), k -> new ConcurrentHashMap<>()).put("propulsor", now + 60);
+            COOLDOWN.computeIfAbsent(p.getUUID(), k -> new ConcurrentHashMap<>()).put("propulsor", now + fd.cd() * 20);
             sendHud(p);
         }
         GameType gm = p.gameMode.getGameModeForPlayer();

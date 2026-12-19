@@ -113,6 +113,19 @@ public class MinerpParticle extends TextureSheetParticle {
     }
 
     @Override
+    public void render(com.mojang.blaze3d.vertex.VertexConsumer buffer, net.minecraft.client.Camera camera, float partialTick) {
+        // Vapor perto dos olhos não deve esconder a mira durante o voo ou um disparo.
+        float opacity = alpha;
+        if (kind == Kind.STEAM || kind == Kind.SOOT) {
+            double distance = camera.getPosition().distanceToSqr(x, y, z);
+            if (distance < 1.0) return;
+            alpha *= (float) Math.min(1.0, (distance - 1.0) / 4.0);
+        }
+        super.render(buffer, camera, partialTick);
+        alpha = opacity;
+    }
+
+    @Override
     public int getLightColor(float partialTick) {
         return switch (kind) {
             case GEAR, VOLT, EMBER -> 0xF000F0;

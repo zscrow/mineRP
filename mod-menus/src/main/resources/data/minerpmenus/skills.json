@@ -93,7 +93,7 @@
  "propulsor": {
   "slot": "torso",
   "name": "Propulsor a Vapor",
-  "cd": 40,
+  "cd": 3,
   "icon": "torso_9",
   "master": false
  },

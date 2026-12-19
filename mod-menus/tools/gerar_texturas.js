@@ -96,6 +96,10 @@ const hex = (s, a) => {
   const v = parseInt(s.slice(1), 16);
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255, a === undefined ? 255 : a];
 };
+if (process.argv.includes('--icons')) {
+  require('./icones.js').makeIcons(Img, hex, encodePng, path.join(OUT,'icons'), require('./mods_data.js').nodes);
+  return;
+}
 const C = {
   ink: hex('#0d0905'), dark1: hex('#17110b'), dark2: hex('#221a12'), dark3: hex('#1a130c'),
   hi: hex('#e3b567'), brass: hex('#c8923a'), mid: hex('#a8742a'), lo: hex('#6e4a1c'), dk: hex('#3a2a14'),

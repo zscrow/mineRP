@@ -36,6 +36,11 @@ public final class SkinPatches {
     private SkinPatches() {
     }
 
+    static void clearCache() {
+        CACHE.values().forEach(NativeImage::close);
+        CACHE.clear();
+    }
+
     private static NativeImage preset(int n) {
         return CACHE.computeIfAbsent(n, k -> {
             try {
@@ -53,24 +58,57 @@ public final class SkinPatches {
         });
     }
 
-    /** Ordem de lv/st: head, brain, torso, heart, arms, legs (nível 0 = parte desligada). */
-    public static void apply(NativeImage img, int[] lv, int[] st) {
+    /** Ordem de lv/st: head, brain, torso, heart, arms, legs, hands (nível 0 = parte desligada). */
+    public static void apply(NativeImage img, int[] lv, int[] st, boolean slim) {
         int s = Math.max(1, img.getWidth() / 64);
-        boolean head = lv[0] > 0, brain = lv[1] > 0, torso = lv[2] > 0, heart = lv[3] > 0, arms = lv[4] > 0, legs = lv[5] > 0;
-        if (head) copy(img, s, HEAD_BASE, st[0], true);
-        if (brain) copy(img, s, HEAD_OUT, st[1], false);
+        boolean head = lv[0] > 0, brain = lv[1] > 0, torso = lv[2] > 0, heart = lv[3] > 0, legs = lv[5] > 0;
+        if (head) copy(img, s, HEAD_BASE, st[0]);
+        if (brain) copy(img, s, HEAD_OUT, st[1]);
         else if (head && st[0] <= FULL) clear(img, s, HEAD_OUT);
-        if (torso) copy(img, s, TORSO_BASE, st[2], true);
-        if (heart) copy(img, s, TORSO_OUT, st[3], false);
+        if (torso) copy(img, s, TORSO_BASE, st[2]);
+        if (heart) copy(img, s, TORSO_OUT, st[3]);
         else if (torso && st[2] <= FULL) clear(img, s, TORSO_OUT);
-        if (arms) {
-            copy(img, s, ARMS_BASE, st[4], true);
-            copy(img, s, ARMS_OUT, st[4], false);
+        for (int[][] rects : new int[][][]{ARMS_BASE, ARMS_OUT}) {
+            for (int[] rect : rects) {
+                if (lv[4] > 0) arm(img, s, rect, st[4], slim, false);
+                if (lv[6] > 0) arm(img, s, rect, st[6], slim, true);
+            }
         }
         if (legs) {
-            copy(img, s, LEGS_BASE, st[5], true);
-            copy(img, s, LEGS_OUT, st[5], false);
+            copy(img, s, LEGS_BASE, st[5]);
+            copy(img, s, LEGS_OUT, st[5]);
         }
+    }
+
+    // Minecraft empilha topo e palma antes das quatro faces laterais.
+    // No modelo slim só frente, costas, topo e palma perdem uma coluna.
+    private static void arm(NativeImage img, int s, int[] rect, int style, boolean slim, boolean hand) {
+        NativeImage src = preset(style);
+        if (src == null) return;
+        int ss = src.getWidth() / 64;
+        int w = slim ? 3 : 4;
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 8 + 2 * w; x++) {
+                int u;
+                if (y < 4) {
+                    if (x < 4 || x >= 4 + 2 * w || (x >= 4 + w) != hand) continue;
+                    u = x + (hand ? 4 - w : 0);
+                } else {
+                    if ((y >= 12) != hand) continue;
+                    u = x + (x >= 4 + w ? 4 - w : 0) + (x >= 8 + w ? 4 - w : 0);
+                }
+                for (int dy = 0; dy < s; dy++) for (int dx = 0; dx < s; dx++) {
+                    int p = src.getPixelRGBA((rect[0] + u) * ss + dx * ss / s, (rect[1] + y) * ss + dy * ss / s);
+                    paint(img, (rect[0] + x) * s + dx, (rect[1] + y) * s + dy, p);
+                }
+            }
+        }
+    }
+
+    private static void paint(NativeImage img, int x, int y, int p) {
+        int alpha = p >>> 24;
+        if (alpha == 0) return;
+        img.setPixelRGBA(x, y, alpha == 1 ? 0 : alpha == 254 ? glow(p) : p | 0xFF000000);
     }
 
     private static void clear(NativeImage img, int s, int[][] rects) {
@@ -85,7 +123,7 @@ public final class SkinPatches {
         }
     }
 
-    private static void copy(NativeImage img, int s, int[][] rects, int style, boolean base) {
+    private static void copy(NativeImage img, int s, int[][] rects, int style) {
         NativeImage src = preset(Math.max(1, Math.min(PRESETS, style)));
         if (src == null) {
             return;
@@ -98,18 +136,7 @@ public final class SkinPatches {
                         continue;
                     }
                     int p = src.getPixelRGBA(i * ss / s, j * ss / s);
-                    int a = (p >>> 24) & 0xFF;
-                    if (a == 0) {
-                        continue; // sem peça aqui: fica o pixel da skin do jogador
-                    }
-                    if (a == 1) {
-                        img.setPixelRGBA(i, j, 0); // camada 2 vazia nas skins completas: o cabelo/roupa original some
-                        continue;
-                    }
-                    if (a == 254) {
-                        p = glow(p);
-                    }
-                    img.setPixelRGBA(i, j, p | 0xFF000000);
+                    paint(img, i, j, p);
                 }
             }
         }

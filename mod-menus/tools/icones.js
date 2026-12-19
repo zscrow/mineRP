@@ -61,13 +61,23 @@ function makeIcons(Img, hex, encodePng, outDir, nodes) {
   };
   const FXCOL = { nv: hex('#7ee0ff'), wb: hex('#5aa7ff'), fire: hex('#ff7a1a'), proj: hex('#c8d0d8'), red: hex('#c8d0d8'), fall: hex('#a8e6a0'), hp: RED, regen: RED, xp: hex('#b6ff5a'), speed: hex('#ffe27a'), jump: hex('#a8e6a0'), dmg: hex('#ff9a3c'), haste: hex('#ffd27a') };
 
+  const bag = new Img(16,16);
+  mask(bag, [
+    '.....kkkkkk.....','....kggggggk....','...kkgkkkkgkk...','..kbbbbbbbbbbk..',
+    '..kggooooooggk..','.kkgbbbbbbbbgkk.','kbggoohhhhooggbk','kbkbbhcttchbbkbk',
+    'kgkbbhcttchbbkgk','kgkkbbhhhhbbkkgk','kbkggggggggggkbk','kbkgobboobbogkbk',
+    '.kkgobboobbogkk.','..kgbbbbbbbbgk..','..kkggggggggkk..','....kkkkkkkk....'
+  ],0,0,{k:INK,g:hex('#eeb867'),b:hex('#99462a'),o:hex('#583125'),h:hex('#ffe2a3'),c:hex('#0d6459'),t:hex('#79ffdb')});
+  fs.writeFileSync(path.join(outDir,'mochila.png'),encodePng(bag));
   makeIcons.GLYPHS = { G, A, FXCOL, COL, INK, BG, RIMS };
+  const drawn = [];
   for (const n of nodes) {
     const img = new Img(16, 16);
     const kind = n.kind;
-    const [c, a] = COL[kind];
+    const active = {head:'#77e4ff',brain:'#bc94ff',arms:'#ff985a',torso:'#58e1ce',heart:'#ff7076',legs:'#cbf18c'};
+    const [c,a] = kind==='a' ? [hex(active[n.slot]),hex('#fff5d6')] : COL[kind];
     img.disc(8, 8, 7, INK);
-    img.disc(8, 8, 6, RIMS[Math.min(4, Math.max(0, n.look - 1))]);
+    img.disc(8, 8, 6, kind==='a' ? hex('#ba7945') : RIMS[Math.min(4, Math.max(0, n.look - 1))]);
     img.disc(8, 8, 5, BG);
     if (kind === 'm') { for (let k = 0; k < 8; k++) { const t = (k * Math.PI) / 4; img.px(8 + Math.cos(t) * 7.4, 8 + Math.sin(t) * 7.4, hex('#ffd84a')); } }
     const keys = Object.keys(n.fx);
@@ -78,6 +88,7 @@ function makeIcons(Img, hex, encodePng, outDir, nodes) {
     }
     // recorta o que passou do disco
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { if ((x - 7.5) ** 2 + (y - 7.5) ** 2 > 7.9 ** 2) img.px(x, y, [0, 0, 0, 0]); }
+    drawn.push(img);
     fs.writeFileSync(path.join(outDir, n.id + '.png'), encodePng(img));
   }
 
@@ -87,13 +98,7 @@ function makeIcons(Img, hex, encodePng, outDir, nodes) {
   const sheet = new Img(cols * 18, rows * 18);
   sheet.rect(0, 0, sheet.w, sheet.h, hex('#2a2218'));
   nodes.forEach((n, i) => {
-    const png = n; // desenha de novo direto na folha
-    const tmp = new Img(16, 16);
-    // reutiliza arquivo: lê de volta não é trivial; desenha novamente
-    const kind = n.kind; const [c, a] = COL[kind];
-    tmp.disc(8, 8, 7, INK); tmp.disc(8, 8, 6, RIMS[Math.min(4, Math.max(0, n.look - 1))]); tmp.disc(8, 8, 5, BG);
-    const keys = Object.keys(n.fx); const glyph = n.act ? A[n.act] : G[keys[0]];
-    if (glyph) glyph(tmp, n.act ? c : FXCOL[keys[0]] || c, a);
+    const tmp = drawn[i];
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
       const k = (y * 16 + x) * 4;
       if (tmp.d[k + 3] > 0 && (x - 7.5) ** 2 + (y - 7.5) ** 2 <= 7.9 ** 2) sheet.px((i % cols) * 18 + 1 + x, Math.floor(i / cols) * 18 + 1 + y, [tmp.d[k], tmp.d[k + 1], tmp.d[k + 2], 255]);

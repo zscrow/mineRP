@@ -66,7 +66,23 @@ public class JsonMenuScreen extends Screen {
     private double pressX;
     private double pressY;
     private final List<double[]> models = new ArrayList<>();
-    private final List<double[]> skinModels = new ArrayList<>();
+    private JsonObject preview;
+    private int trial;
+    private JsonObject treeTarget;
+    private JsonObject hoveredRow;
+    private long hoveredSince;
+    int top() { return oy; }
+    String value(String key) { return data.get(key); }
+
+    void updateFuel(String[] values) {
+        if (menuId.equals("tanque") || (menuId.equals("perfil") && "1".equals(data.get("self")))) {
+            data.put("secs", values[1]);
+            data.put("coal", values[2]);
+            data.put("lava", values[3]);
+            data.put("blaze", values[4]);
+            numCache.clear();
+        }
+    }
     private long openAt;
     static boolean skipAnim;
 
@@ -90,6 +106,15 @@ public class JsonMenuScreen extends Screen {
             camX = floatOf(pan, "cx", 0);
             camY = floatOf(pan, "cy", 0);
             zoom = floatOf(pan, "zoom", 1f);
+            if (Minecraft.getInstance().screen instanceof JsonMenuScreen previous && previous.treeTarget != null) {
+                treeTarget = previous.treeTarget;
+                camX = intOf(treeTarget, "focusX", 0);
+                camY = intOf(treeTarget, "focusY", 0);
+                if (previous.menuId.equals("equipamento")) {
+                    zoom = .84f;
+                    keepApplied = true;
+                }
+            }
         }
     }
 
@@ -120,7 +145,7 @@ public class JsonMenuScreen extends Screen {
         openAt = skipAnim ? Util.getMillis() - 1000 : Util.getMillis();
         skipAnim = false;
         applyKeep();
-        float fit = Math.min((width - 8f) / vw, (height - 8f) / vh);
+        float fit = Math.min((width - 8f) / vw, (height - 30f) / vh);
         scale = Math.max(0.25f, Math.min(fit, floatOf(def, "maxScale", 1f)));
         ox = Math.round((width - vw * scale) / 2f);
         oy = Math.round((height - vh * scale) / 2f);
@@ -148,12 +173,20 @@ public class JsonMenuScreen extends Screen {
         double lx = (mouseX - ox) / scale;
         double ly = (mouseY - oy) / scale;
         String[] tooltip = {null};
+        if (menuId.equals("tanque")) refreshStock();
+        JsonObject lastHover = hoveredRow;
+        hoveredRow = null;
         buttons.clear();
         models.clear();
-        skinModels.clear();
+        preview = null;
+        trial = -1;
 
         if (def.has("background")) {
-            drawImage(g, def.getAsJsonObject("background"), 0, 0, vw, vh);
+            JsonObject background = def.getAsJsonObject("background");
+            drawImage(g, background, 0, 0, vw, vh);
+            if (boolOf(background, "instruments", false)) {
+                FoundryArt.header(g, data.containsKey("secs") ? number(data.get("secs")) : SkillHud.fuel());
+            }
         }
 
         JsonArray elements = def.has("elements") ? def.getAsJsonArray("elements") : new JsonArray();
@@ -164,6 +197,7 @@ public class JsonMenuScreen extends Screen {
             boolean inView = lx >= pvx && lx < pvx + pvw && ly >= pvy && ly < pvy + pvh;
             double wx = (lx - pcx) / zoom + camX;
             double wy = (ly - pcy) / zoom + camY;
+            if (boolOf(pan, "blueprint", false)) FoundryArt.Part.MAP.draw(g, pvx-2, pvy-2);
             g.enableScissor(Math.round(ox + pvx * scale), Math.round(oy + pvy * scale),
                     Math.round(ox + (pvx + pvw) * scale), Math.round(oy + (pvy + pvh) * scale));
             pose.pushPose();
@@ -176,6 +210,10 @@ public class JsonMenuScreen extends Screen {
                 if (boolOf(e, "world", false) && onScreen(e, camX - hw, camX + hw, camY - hh, camY + hh) && visible(e)) {
                     drawElement(g, e, wx, wy, inView, true, tooltip);
                 }
+            }
+            if (treeTarget != null) {
+                int x = intOf(treeTarget, "focusX", 0), y = intOf(treeTarget, "focusY", 0);
+                FoundryArt.Part.FOCUS.draw(g,x-21,y-21);
             }
             pose.popPose();
             g.disableScissor();
@@ -217,19 +255,46 @@ public class JsonMenuScreen extends Screen {
             }
         }
 
-        for (double[] sm : anim >= 1f ? skinModels : java.util.List.<double[]>of()) {
-            float f = scale;
-            float rot = 180f + 25f * (float) Math.sin(Util.getMillis() / 1500.0 + sm[4]) + (float) ((Util.getMillis() / 40.0) % 360.0) * 0f;
-            SkinPreview.draw(g, (float) (ox + (sm[0] + sm[2] / 2) * f), (float) (oy + (sm[1] + sm[3]) * f), (float) (sm[3] * f / 2.0), (int) sm[4], rot);
+        if (preview != null && anim >= 1f) {
+            float cx = ox + (intOf(preview, "x", 0) + intOf(preview, "w", 0) / 2f) * scale;
+            float cy = oy + (intOf(preview, "y", 0) + intOf(preview, "h", 0) / 2f) * scale;
+            float rot = 180f + 22f * (float) Math.sin(Util.getMillis() / 1300.0);
+            SkinPreview.draw(g, data, str(preview, "part", "all"), trial, cx, cy,
+                    intOf(preview, "h", 100) * scale, rot, menuId.equals("oficina"));
         }
 
+        if (lastHover != hoveredRow) hoveredSince = Util.getMillis();
+        if (hoveredRow != null && Util.getMillis() - hoveredSince < 350) return;
         if (tooltip[0] != null && !tooltip[0].isEmpty()) {
             List<Component> lines = new ArrayList<>();
             for (String line : tooltip[0].split("\\\\n|\n")) {
-                lines.add(Component.literal(line));
+                for (var wrapped : font.getSplitter().splitLines(Component.literal(line), Math.min(245, width - 28), net.minecraft.network.chat.Style.EMPTY)) {
+                    var composite = Component.empty();
+                    wrapped.visit((style, content) -> {
+                        composite.append(Component.literal(content).withStyle(style));
+                        return java.util.Optional.empty();
+                    }, net.minecraft.network.chat.Style.EMPTY);
+                    lines.add(composite);
+                }
             }
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
         }
+    }
+
+    private void refreshStock() {
+        if (minecraft.player == null) return;
+        int coal = 0, lava = 0, blaze = 0;
+        for (ItemStack stack : minecraft.player.getInventory().items) {
+            switch (br.minerp.menus.FuelTank.fuelType(stack)) {
+                case 0 -> coal += stack.getCount();
+                case 1 -> lava += stack.getCount();
+                case 2 -> blaze += stack.getCount();
+            }
+        }
+        numCache.put("inv_coal", (double) coal);
+        numCache.put("inv_lava", (double) lava);
+        numCache.put("inv_blaze", (double) blaze);
+        numCache.put("inv_total", (double) (coal + lava + blaze));
     }
 
     private void drawElement(GuiGraphics g, JsonObject e, double lx, double ly, boolean canHover, boolean world, String[] tooltip) {
@@ -250,13 +315,47 @@ public class JsonMenuScreen extends Screen {
             case "steam" -> drawSteam(g, e, x, y, w, h);
             case "line" -> drawLine(g, e);
             case "playermodel" -> models.add(new double[]{x, y, w, h, intOf(e, "scale", 40), world ? 1 : 0});
-            case "skinmodel" -> skinModels.add(new double[]{x, y, w, h, intOf(e, "preset", 1)});
+            case "skinmodel" -> preview = e;
+            case "panel" -> {
+                if (e.has("metal")) {
+                    FoundryArt.Part part = switch (str(e, "metal", "")) {
+                        case "blueprint" -> FoundryArt.Part.BLUEPRINT;
+                        case "card" -> FoundryArt.Part.CARD;
+                        default -> FoundryArt.Part.PANEL;
+                    };
+                    part.fit(g,x,y,w,h);
+                    return;
+                }
+                g.fill(x, y, x + w, y + h, color(e, "border", 0xFF78512D));
+                g.fill(x + 1, y + 1, x + w - 1, y + h - 1, color(e, "color", 0xFF211A14));
+            }
+            case "fuelitem" -> {
+                if (minecraft.player == null) return;
+                ItemStack stack = minecraft.player.getInventory().items.get(intOf(e, "index", 0));
+                boolean valid = br.minerp.menus.FuelTank.fuelType(stack) >= 0;
+                (valid ? (hover ? FoundryArt.Part.TARGET : FoundryArt.Part.ACCEPT)
+                        : FoundryArt.Part.SOCKET).draw(g, x, y);
+                if (!stack.isEmpty()) {
+                    g.renderItem(stack, x + 1, y + 1);
+                    g.renderItemDecorations(font, stack, x + 1, y + 1);
+                    if (hover) tooltip[0] = stack.getHoverName().getString() + (valid
+                            ? "\n§aClique para guardar a pilha.\n§7Botão direito guarda uma unidade."
+                            : "\n§7A caldeira não aceita este item.");
+                }
+                if (valid) buttons.add(new Btn(x, y, w, h, e, false));
+            }
             case "face" -> drawFace(g, e, x, y, w);
             case "item" -> drawItem(g, e, x, y);
             case "bar" -> drawBar(g, e, x, y, w, h);
             case "button" -> {
-                buttons.add(new Btn(x, y, w, h, e, world));
-                drawButton(g, e, x, y, w, h, hover);
+                boolean clickable = e.has("action") && !boolOf(e, "disabled", false);
+                if (clickable) buttons.add(new Btn(x, y, w, h, e, world));
+                if (e.has("row")) {
+                    if (hover) hoveredRow = e;
+                    drawRow(g, e, x, y, w, h, hover && clickable);
+                }
+                else drawButton(g, e, x, y, w, h, hover && clickable);
+                if (hover && e.has("trial")) trial = intOf(e, "trial", -1);
                 if (hover && e.has("tooltip")) {
                     tooltip[0] = fill(str(e, "tooltip", ""));
                 }
@@ -349,6 +448,10 @@ public class JsonMenuScreen extends Screen {
         String text = fill(str(e, "text", ""));
         float s = floatOf(e, "scale", 1f);
         int color = color(e, "color", 0xFFFFFFFF);
+        int limit = intOf(e, "maxWidth", 0);
+        if (limit > 0 && font.width(text) * s > limit) {
+            text = font.plainSubstrByWidth(text, (int)(limit / s) - font.width("...")) + "...";
+        }
         boolean shadow = boolOf(e, "shadow", true);
         String align = str(e, "align", "left");
         int lineHeight = intOf(e, "lineHeight", 10);
@@ -396,10 +499,60 @@ public class JsonMenuScreen extends Screen {
             g.fill(x + 1, y + 1, x + 1 + filled, y + h - 1, color(e, "color", 0xFF59D86B));
             g.fill(x + 1, y + 1, x + 1 + filled, y + 2, color(e, "shine", 0x55FFFFFF));
         }
+        if (boolOf(e,"ticks",false)) {
+            for (int i=1;i<10;i++) {
+                int dx=x+1+(w-2)*i/10;
+                g.fill(dx,y+1,dx+1,y+h-1,0x990D1115);
+            }
+        }
         if (e.has("text")) {
             String text = fill(str(e, "text", ""));
             g.drawString(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2 + 1, 0xFFFFFFFF, true);
         }
+    }
+
+    /** Linha de inventário com ícone e nome ajustado à largura disponível. */
+    private void drawRow(GuiGraphics g, JsonObject e, int x, int y, int w, int h, boolean hover) {
+        String kind = str(e, "row", "");
+        boolean locked = kind.equals("locked"), equipped = kind.equals("equipped");
+        FoundryArt.row(g, x, y, w, h, kind, hover);
+        int left = x + 5, right = x + w - 5;
+        if (locked) {
+            FoundryArt.Part.LOCK.draw(g,x+4,y+(h-14)/2);
+            left += 16;
+        } else if (e.has("icon")) {
+            int size = Math.min(16, h - 2);
+            g.blit(ResourceLocation.parse(str(e, "icon", "")), x + 4, y + (h - size) / 2,
+                    size, size, 0, 0, 16, 16, 16, 16);
+            left += size + 1;
+        }
+        if (e.has("swatch")) {
+            int c = color(e, "swatch", 0xFF694F34);
+            g.fill(x + 5, y + 4, x + 12, y + h - 4, c);
+            g.fill(x + 4, y + 4, x + 11, y + 5, 0x66FFFFFF);
+            left += 11;
+        }
+        if (e.has("badge")) {
+            String badge = fill(str(e, "badge", ""));
+            int bw = Math.min(21, font.width(badge) + 4);
+            if (boolOf(e,"keycap",false)) {
+                bw = Math.max(13,bw);
+                FoundryArt.Part.KEY.fit(g,right-bw,y+h/2-6,bw,12);
+            }
+            HudPlate.label(g, badge, right - bw / 2, y + h / 2, bw - 3, equipped ? HudPlate.READY : HudPlate.GOLD);
+            right -= bw + 1;
+        }
+        int color = hover ? 0xFFFFF4D7 : (locked || kind.equals("disabled")) ? 0xFFAC9682 :
+                kind.equals("empty") ? 0xFFC8B294 : equipped || kind.equals("selected") ? HudPlate.READY : 0xFFFFE8C3;
+        String title = fill(str(e, "text", ""));
+        float size = Math.min(floatOf(e, "scale", .85f), (right - left) / (float)Math.max(1, font.width(title)));
+        float tx = boolOf(e, "center", !e.has("icon") && !e.has("swatch")) ?
+                (left + right - size * font.width(title)) / 2f : left;
+        g.pose().pushPose();
+        g.pose().translate(tx, y + (h - 8 * size) / 2f, 0);
+        g.pose().scale(size, size, 1f);
+        g.drawString(font, title, 0, 0, color, true);
+        g.pose().popPose();
     }
 
     private void drawButton(GuiGraphics g, JsonObject e, int x, int y, int w, int h, boolean hover) {
@@ -416,7 +569,12 @@ public class JsonMenuScreen extends Screen {
         if (e.has("text")) {
             String text = fill(str(e, "text", ""));
             int tc = color(e, hover ? "hoverTextColor" : "textColor", hover ? 0xFFFFFFFF : 0xFFF2D9A6);
-            g.drawString(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2, tc, true);
+            float size = Math.min(floatOf(e, "scale", 1f), (w - 5f) / Math.max(1, font.width(text)));
+            g.pose().pushPose();
+            g.pose().translate(x + w / 2f, y + (h - 8 * size) / 2f, 0);
+            g.pose().scale(size, size, 1);
+            g.drawString(font, text, -font.width(text) / 2, 0, tc, true);
+            g.pose().popPose();
         }
     }
 
@@ -454,6 +612,15 @@ public class JsonMenuScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 1) {
+            Btn b = hit((mouseX - ox) / scale, (mouseY - oy) / scale, false);
+            if (b != null && b.e.has("right")) {
+                JsonObject action = new JsonObject();
+                action.addProperty("action", b.e.get("right").getAsString());
+                runAction(action);
+                return true;
+            }
+        }
         if (button == 0) {
             double lx = (mouseX - ox) / scale;
             double ly = (mouseY - oy) / scale;
@@ -547,10 +714,43 @@ public class JsonMenuScreen extends Screen {
         camY = Math.max(by, Math.min(by + bh, camY));
     }
 
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (minecraft.options.keyInventory.matches(key, scan) && minecraft.player != null) {
+            if (menuId.equals("tanque") && "1".equals(data.get("inventory"))) returnInventory();
+            else onClose();
+            return true;
+        }
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            if (menuId.equals("equipamento") && minecraft.player != null && !"0".equals(data.getOrDefault("sel", "0"))) {
+                minecraft.player.connection.sendCommand("modslot 0");
+                return true;
+            }
+            if (menuId.equals("tanque") && "1".equals(data.get("sel"))) {
+                data.put("sel", "0");
+                numCache.clear();
+                return true;
+            }
+            if (menuId.equals("ajuda_arvore") || menuId.equals("ajuda_equipamento")) {
+                MenuManager.open(menuId.equals("ajuda_arvore") ? "modificacoes" : "equipamento", data);
+                return true;
+            }
+        }
+        return super.keyPressed(key, scan, modifiers);
+    }
+
+    private void returnInventory() {
+        if (minecraft.player != null) minecraft.setScreen(new InventoryScreen(minecraft.player));
+    }
+
     private void runAction(JsonObject e) {
+        buttons.clear();
         String action = fill(str(e, "action", ""));
         Minecraft mc = Minecraft.getInstance();
-        if (action.equals("close")) {
+        if (menuId.equals("equipamento")) treeTarget = e.has("focusX") ? e : null;
+        if (action.equals("inventory") && menuId.equals("tanque")) {
+            returnInventory();
+        } else if (action.equals("close")) {
             onClose();
         } else if (action.startsWith("command:")) {
             String command = action.substring("command:".length()).trim();

@@ -3,7 +3,7 @@
 #
 # ÁRVORE (menu "modificacoes"): só serve para DESBLOQUEAR modificações, pagando Cromos (item do mod).
 # EQUIPAMENTO (menu "equipamento"): slots tipo inventário. Cada parte do corpo tem 1 slot PASSIVA e 1 slot ATIVA.
-# As ativas são disparadas por teclas (Z X C V B N) e têm efeitos especiais feitos pelo mod Minerp Menus.
+# As ativas são disparadas por teclas (Z X C V B N) e têm efeitos especiais feitos pelo mod Lost Foundry.
 # Os dados das modificações estão em modificacoes_dados.sk (GERADO por mod-menus/tools/gerar_menus.js).
 #
 # /mods ........................... abre o Equipamento (só perto do Cirurgião, ou admin)
@@ -73,21 +73,35 @@ function modLook(u: text, slot: text) :: number:
     return {_best}
 
 function modStyle(u: text, slot: text) :: number:
+    if {_slot} is "hands":
+        return {rp::%{_u}%::modstyle::hands} ? {rp::%{_u}%::modstyle::arms} ? 1
     return {rp::%{_u}%::modstyle::%{_slot}%} ? 1
+
+# As mãos usam a mesma prótese dos braços, mas têm acabamento próprio.
+function modVisible(u: text, slot: text) :: number:
+    if {rp::%{_u}%::modhidden::%{_slot}%} is true:
+        return 0
+    if {_slot} is "hands":
+        return modLook({_u}, "arms")
+    return modLook({_u}, {_slot})
 
 # Avisa o mod: aparência (peças na skin) e habilidades ativas equipadas.
 function modSync(p: player):
     set {_u} to uuid of {_p}
     set {_d} to ""
     set {_a} to ""
+    set {_passives} to ""
     loop "head", "brain", "torso", "heart", "arms" and "legs":
         set {_s} to loop-value
-        set {_lk} to modLook({_u}, {_s})
+        set {_lk} to modVisible({_u}, {_s})
         set {_st} to modStyle({_u}, {_s})
         if {_d} is "":
             set {_d} to "%{_s}%=%{_lk}%:%{_st}%"
         else:
             set {_d} to "%{_d}%,%{_s}%=%{_lk}%:%{_st}%"
+        set {_passive} to {rp::%{_u}%::modeq::%{_s}%::p}
+        if {_passive} is set:
+            set {_passives} to "%{_passives}%,%{_passive}%"
         set {_id} to {rp::%{_u}%::modeq::%{_s}%::a}
         if {_id} is set:
             set {_act} to {modn::%{_id}%::act}
@@ -95,10 +109,13 @@ function modSync(p: player):
                 set {_a} to "%{_s}%=%{_act}%"
             else:
                 set {_a} to "%{_a}%,%{_s}%=%{_act}%"
+    set {_lk} to modVisible({_u}, "hands")
+    set {_st} to modStyle({_u}, "hands")
+    set {_d} to "%{_d}%,hands=%{_lk}%:%{_st}%"
     if {_a} is "":
         set {_a} to "-"
     execute console command "minerpmenu parts %{_p}% %{_d}%"
-    execute console command "minerpmenu skills %{_p}% %{_a}%"
+    execute console command "minerpmenu skills %{_p}% %{_a}%;%{_passives}%"
 
 # Pop-up estilizado no canto da tela (feito pelo mod). icone = id de modificação, "cromo" ou "gear".
 function modToast(p: player, i: text, t: text, x: text):
@@ -138,11 +155,20 @@ function modMenuEquip(p: player):
 function modMenuSkins(p: player):
     set {_u} to uuid of {_p}
     set {_d} to "v=1"
-    loop "head", "brain", "torso", "heart", "arms" and "legs":
+    loop "head", "brain", "torso", "heart", "arms", "legs" and "hands":
         set {_k} to loop-value
         set {_st} to modStyle({_u}, {_k})
-        set {_d} to "%{_d}%|st_%{_k}%=%{_st}%"
-    execute console command "minerpmenu open %{_p}% skins %{_d}%"
+        if {rp::%{_u}%::modhidden::%{_k}%} is true:
+            set {_st} to 0
+        set {_part} to {_k}
+        if {_k} is "hands":
+            set {_part} to "arms"
+        set {_lk} to modLook({_u}, {_part})
+        set {_d} to "%{_d}%|st_%{_k}%=%{_st}%|lk_%{_k}%=%{_lk}%"
+    if {-modarms::%{_u}%} is true:
+        execute console command "minerpmenu open %{_p}% oficina %{_d}%"
+    else:
+        execute console command "minerpmenu open %{_p}% skins %{_d}%"
 
 # ---------------------------------------------------------------- acesso (só pelo NPC Cirurgião)
 function modAllowed(p: player) :: boolean:
@@ -250,21 +276,24 @@ command /modeq <text>:
         set {-modsession::%{_u}%} to unix timestamp of now
         modMenuEquip(player)
 
-command /modskins:
+command /modskins [<text>]:
     description: Interno - abre o menu de skins de cobre
     executable by: players
     trigger:
         rpInit(player)
         if modAllowed(player) is true:
+            delete {-modarms::%uuid of player%}
+            if argument 1 is "oficina":
+                set {-modarms::%uuid of player%} to true
             modMenuSkins(player)
 
-command /modstyle <text> [<number>]:
+command /modstyle <text> [<integer>]:
     description: Define (ou troca) o estilo da skin de uma parte do corpo (1 a 6)
     executable by: players
     trigger:
         rpInit(player)
         set {_k} to argument 1
-        if {_k} is not "head" or "brain" or "torso" or "heart" or "arms" or "legs":
+        if {_k} is not "head" or "brain" or "torso" or "heart" or "arms" or "legs" or "hands":
             stop
         if modAllowed(player) is not true:
             stop
@@ -277,11 +306,18 @@ command /modstyle <text> [<number>]:
             set {_st} to 1
         if {_st} < 1:
             set {_st} to 1
-        set {rp::%{_u}%::modstyle::%{_k}%} to {_st}
+        if {_k} is "arms":
+            if {rp::%{_u}%::modstyle::hands} is not set:
+                set {rp::%{_u}%::modstyle::hands} to modStyle({_u}, "arms")
+        if argument 2 is 0:
+            set {rp::%{_u}%::modhidden::%{_k}%} to true
+        else:
+            delete {rp::%{_u}%::modhidden::%{_k}%}
+            set {rp::%{_u}%::modstyle::%{_k}%} to {_st}
         modSync(player)
         modMenuSkins(player)
 
-command /modstyleall <number>:
+command /modstyleall <integer>:
     description: Define o estilo da skin em todas as partes do corpo
     executable by: players
     trigger:
@@ -289,14 +325,40 @@ command /modstyleall <number>:
         if modAllowed(player) is not true:
             stop
         set {_n} to argument 1
-        if {_n} < 1:
+        if {_n} < 0:
             stop
         if {_n} > 6:
             stop
         set {_u} to uuid of player
-        loop "head", "brain", "torso", "heart", "arms" and "legs":
+        loop "head", "brain", "torso", "heart", "arms", "legs" and "hands":
             set {_s} to loop-value
-            set {rp::%{_u}%::modstyle::%{_s}%} to {_n}
+            if {_n} is 0:
+                set {rp::%{_u}%::modhidden::%{_s}%} to true
+            else:
+                delete {rp::%{_u}%::modhidden::%{_s}%}
+                set {rp::%{_u}%::modstyle::%{_s}%} to {_n}
+        modSync(player)
+        modMenuSkins(player)
+
+command /minerpskin [<text>]:
+    description: Alterna a aparência das próteses no Cirurgião
+    executable by: players
+    trigger:
+        if modAllowed(player) is not true:
+            stop
+        set {_u} to uuid of player
+        set {_key} to argument 1 ? "all"
+        set {_show} to false
+        loop "head", "brain", "torso", "heart", "arms", "legs" and "hands":
+            if {_key} is "all" or loop-value:
+                if {rp::%{_u}%::modhidden::%loop-value%} is true:
+                    set {_show} to true
+        loop "head", "brain", "torso", "heart", "arms", "legs" and "hands":
+            if {_key} is "all" or loop-value:
+                if {_show} is true:
+                    delete {rp::%{_u}%::modhidden::%loop-value%}
+                else:
+                    set {rp::%{_u}%::modhidden::%loop-value%} to true
         modSync(player)
         modMenuSkins(player)
 
@@ -345,7 +407,7 @@ command /visao:
             modToast(player, "head_1", "Visão noturna", "Ligada")
         modApply(player)
 
-# O NPC (entidade do mod Minerp Menus) chama este comando quando clicam nele.
+# O NPC (entidade do mod Lost Foundry) chama este comando quando clicam nele.
 command /npcclick <player> <text>:
     description: Interno - clique em um NPC
     executable by: console
@@ -355,7 +417,6 @@ command /npcclick <player> <text>:
             set {-modsession::%uuid of argument 1%} to unix timestamp of now
             delete {-modsel::%uuid of argument 1%}
             play sound "block.piston.extend" with volume 0.7 to argument 1
-            modToast(argument 1, "gear", "Dr. Engrenagem", "Deixe eu ver essas peças...")
             modMenuEquip(argument 1)
 
 command /cirurgiao <text>:
@@ -386,6 +447,7 @@ on join:
 on respawn:
     wait 2 ticks
     modApply(player)
+    modSync(player)
 
 # Dano: braços aumentam o que você causa; torso, cabeça (projéteis) e pernas (queda) reduzem o que recebe.
 on damage:

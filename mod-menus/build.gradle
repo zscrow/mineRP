@@ -2,9 +2,9 @@ plugins {
     id 'fabric-loom' version '1.10.5'
 }
 
-version = '1.0.0'
+version = '1.3.0'
 group = 'br.minerp'
-base.archivesName = 'minerp-menus'
+base.archivesName = 'lost-foundry'
 
 repositories {
     mavenCentral()

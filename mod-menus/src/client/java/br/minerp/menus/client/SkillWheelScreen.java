@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.List;
 
 /**
  * Roda de habilidades ativas: segure o botão do meio (scroll), arraste na direção da habilidade e solte.
@@ -21,9 +20,9 @@ import java.util.List;
  */
 public class SkillWheelScreen extends Screen {
 
-    private static final ResourceLocation BG = ResourceLocation.fromNamespaceAndPath("minerpmenus", "textures/gui/wheel_bg.png");
-    private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath("minerpmenus", "textures/gui/wheel_glow.png");
-    private static final ResourceLocation GEAR = ResourceLocation.fromNamespaceAndPath("minerpmenus", "textures/gui/gear_l.png");
+    private static final ResourceLocation BG = ResourceLocation.fromNamespaceAndPath("minerpmenus", "textures/gui/foundry/selector.png");
+    private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath("minerpmenus", "textures/gui/foundry/lit.png");
+    private static final ResourceLocation GEAR = ResourceLocation.fromNamespaceAndPath("minerpmenus", "textures/gui/foundry/wheel.png");
 
     // ordem em volta da roda (graus; -90 = topo)
     private static final String[] SLOTS = {"head", "brain", "arms", "legs", "torso", "heart"};
@@ -141,10 +140,10 @@ public class SkillWheelScreen extends Screen {
             pose.popPose();
             // nome da parte do corpo, pequeno
             pose.pushPose();
-            pose.translate(Math.cos(a) * 66, Math.sin(a) * 66, 0);
-            pose.scale(0.5f, 0.5f, 1f);
+            pose.translate(Math.cos(a) * 53, Math.sin(a) * (Math.abs(iy) == 50 ? 66 : 84), 0);
+            pose.scale(0.6f, 0.6f, 1f);
             int w = font.width(NAMES[i]);
-            g.drawString(font, NAMES[i], -w / 2, -4, info != null ? 0xFFE3B567 : 0xFF6E4A1C, false);
+            g.drawString(font, NAMES[i], -w / 2, -4, info != null ? 0xFFFFD691 : 0xFFBC9963, true);
             pose.popPose();
         }
 
@@ -152,11 +151,17 @@ public class SkillWheelScreen extends Screen {
         if (selected >= 0) {
             SkillHud.Info info = SkillHud.info(SLOTS[selected]);
             String name = info != null ? info.name() : "Vazio";
-            String sub = info == null ? "sem ativa" : info.remainMs() > 0 ? ((info.remainMs() + 999) / 1000) + "s" : "pronta";
+            String sub = info == null ? "sem ativa" : info.remainMs() > 0 ? ((info.remainMs() + 999) / 1000) + "s" : SkillHud.dry(SLOTS[selected]) ? "sem carga" : "pronta";
             pose.pushPose();
-            pose.scale(0.6f, 0.6f, 1f);
-            g.drawString(font, name, -font.width(name) / 2, -8, 0xFFF2D9A6, true);
-            g.drawString(font, sub, -font.width(sub) / 2, 2, info != null && info.remainMs() == 0 ? 0xFF35E6FF : 0xFFBFA77A, true);
+            var lines = font.split(Component.literal(name), 77);
+            pose.scale(.62f, .62f, 1f);
+            int y = -5 * (lines.size() + 1);
+            for (var line : lines) {
+                g.drawString(font, line, -font.width(line) / 2, y, 0xFFFFE6B4, true);
+                y += 10;
+            }
+            g.drawString(font, sub, -font.width(sub) / 2, y+1, info != null && info.remainMs() == 0
+                    && !SkillHud.dry(SLOTS[selected]) ? HudPlate.READY : HudPlate.GOLD, true);
             pose.popPose();
         } else {
             pose.pushPose();
@@ -169,9 +174,4 @@ public class SkillWheelScreen extends Screen {
         RenderSystem.disableBlend();
     }
 
-    /** Lista usada só para o compilador não reclamar de importação. */
-    @SuppressWarnings("unused")
-    private static List<String> unused() {
-        return List.of();
-    }
 }

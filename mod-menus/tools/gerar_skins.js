@@ -63,14 +63,31 @@ function mix(parts) {
   }
   return o;
 }
+// Insígnia de latão no punho e juntas da luva. As duas mãos usam as mesmas faces UV.
+function gauntlets(img, metal, glow) {
+  for (const [x,y] of [[40,16],[32,48]]) {
+    const pixel = (u,v,rgb,a=255) => img.d.set([...rgb,a], ((y+v)*64+x+u)*4);
+    for (let u=0; u<16; u++) {
+      pixel(u,12, u%4===0 ? [51,32,25] : metal);
+      pixel(u,15, u%2 ? [38,28,28] : metal);
+    }
+    for (const u of [1,5,9,13]) pixel(u,13,glow,254);
+    for (let u=8;u<12;u++) for(let v=0;v<4;v++) pixel(u,v, v%2 ? [48,34,30] : metal);
+  }
+  return img;
+}
+
 const presets = [
   ['Cobre', cobre],
   ['Latão', latao],
   ['Aço', aco],
   ['Brasa', brasa],
-  ['Mecânico', mix([[cobre, ['ombros', 'antebracos', 'botas', 'peito']]])],
+  ['Mecânico', mix([[cobre, ['ombros', 'antebracos', 'botas', 'peito']], [latao, ['elmo']]])],
   ['Blindado', mix([[aco, ['peito', 'botas']], [brasa, ['antebracos', 'elmo']], [latao, ['ombros']]])],
 ];
+const alloys = [[208,119,72],[246,192,92],[170,199,218],[209,67,35],[160,97,58],[110,132,159]];
+const lights = [[100,251,182],[104,224,255],[200,255,255],[255,177,59],[255,230,114],[255,92,46]];
+presets.forEach(([, img], i) => gauntlets(img,alloys[i],lights[i]));
 presets.forEach(([, img], i) => fs.writeFileSync(path.join(OUT, 'preset_' + (i + 1) + '.png'), P.encode(img)));
 fs.writeFileSync(path.join(__dirname, 'skins_nomes.txt'), presets.map((p) => p[0]).join('\n'));
 

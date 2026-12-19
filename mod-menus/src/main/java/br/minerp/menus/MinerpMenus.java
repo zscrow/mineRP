@@ -118,7 +118,7 @@ public class MinerpMenus implements ModInitializer {
             register(dispatcher);
             FuelTank.register(dispatcher);
         });
-        LOGGER.info("Minerp Menus carregado. Use /minerpmenu open <jogador> <menu> [dados].");
+        LOGGER.info("Lost Foundry carregado. Use /minerpmenu open <jogador> <menu> [dados].");
     }
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -273,10 +273,11 @@ public class MinerpMenus implements ModInitializer {
         for (ServerPlayer player : targets) {
             if (ServerPlayNetworking.canSend(player, OpenMenuPayload.TYPE)) {
                 String d = (data.isEmpty() ? "" : data + "|") + "cromos=" + countCromos(player);
+                if (menu.equals("perfil") && data.endsWith("|self=1")) d += "|secs=" + FuelTank.seconds(player);
                 ServerPlayNetworking.send(player, new OpenMenuPayload(menu, d));
                 sent++;
             } else {
-                player.sendSystemMessage(Component.literal("§cVocê precisa do mod §eMinerp Menus §cpara abrir esse menu."));
+                player.sendSystemMessage(Component.literal("§cVocê precisa do mod §eLost Foundry §cpara abrir esse menu."));
             }
         }
         return sent;

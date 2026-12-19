@@ -29,16 +29,13 @@ public class MinerpMenusClient implements ClientModInitializer {
     private static boolean middleDown;
     private static final Map<String, KeyMapping> SKILL_KEYS = new LinkedHashMap<>();
 
-    private static void refreshSkinData() {
-        if (MenuManager.lastData != null) {
-            for (String k : PartsState.KEYS) {
-                MenuManager.lastData.put("skin_" + k, SkinOption.enabled(k) ? "1" : "0");
-            }
-        }
-    }
-
     @Override
     public void onInitializeClient() {
+        ResourceManagerHelper.registerBuiltinResourcePack(
+                net.minecraft.resources.ResourceLocation.parse("minerpmenus:foundry"),
+                net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(MinerpMenus.MOD_ID).orElseThrow(),
+                net.minecraft.network.chat.Component.literal("Lost Foundry"),
+                net.fabricmc.fabric.api.resource.ResourcePackActivationType.DEFAULT_ENABLED);
         EntityRendererRegistry.register(MinerpMenus.NPC, NpcRenderer::new);
 
         // Menus definidos em assets/<namespace>/menus/*.json (vêm do resource pack do servidor).
@@ -64,26 +61,14 @@ public class MinerpMenusClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(SkillHudPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> SkillHud.set(payload.data())));
         MinerpParticle.register();
+        BackpackButton.register();
         ClientPlayNetworking.registerGlobalReceiver(br.minerp.menus.AnimPayload.TYPE, (payload, context) -> {
         });
-        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->
-                dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("minerpskin")
-                        .executes(ctx -> {
-                            boolean on = SkinOption.toggleAll();
-                            ToastHud.show("gear", "Skin de cromo", on ? "Todas as partes ligadas" : "Todas as partes desligadas");
-                            refreshSkinData();
-                            return 1;
-                        })
-                        .then(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument("parte", com.mojang.brigadier.arguments.StringArgumentType.word())
-                                .executes(ctx -> {
-                                    String slot = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "parte");
-                                    if (java.util.Arrays.asList(PartsState.KEYS).contains(slot)) {
-                                        boolean on = SkinOption.toggle(slot);
-                                        ToastHud.show("gear", "Skin de cromo", (on ? "Ligada: " : "Desligada: ") + slot);
-                                        refreshSkinData();
-                                    }
-                                    return 1;
-                                }))));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            PartsState.clear();
+            SkillHud.set("");
+            SkinPatcher.clear();
+        });
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
                 net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((sc, g, mx, my, dt) -> ToastHud.draw(g)));
         HudRenderCallback.EVENT.register((g, tracker) -> {
@@ -96,7 +81,7 @@ public class MinerpMenusClient implements ClientModInitializer {
                 context.client().execute(() -> ToastHud.show(payload.icon(), payload.title(), payload.text())));
 
 
-        // Tecla para abrir o perfil (roda /me no servidor, que responde abrindo o menu).
+        // Tecla para abrir o perfil (roda /perfil no servidor, que responde abrindo o menu).
         openProfileKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.minerpmenus.perfil", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, "key.categories.minerpmenus"));
 
@@ -110,17 +95,13 @@ public class MinerpMenusClient implements ClientModInitializer {
             }
             // Roda de habilidades: botão do meio (scroll) apertado. Lido direto do mouse porque o "pegar bloco" já usa essa tecla.
             boolean mid = org.lwjgl.glfw.GLFW.glfwGetMouseButton(client.getWindow().getWindow(), org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-            if (mid && !middleDown && client.player != null && client.screen == null) {
-                if (SkillHud.any()) {
-                    client.setScreen(new SkillWheelScreen());
-                } else {
-                    ToastHud.show("gear", "Roda de habilidades", "Equipe uma habilidade ativa no Equipamento.");
-                }
+            if (mid && !middleDown && SkillHud.any() && client.player != null && client.screen == null) {
+                client.setScreen(new SkillWheelScreen());
             }
             middleDown = mid;
             while (openProfileKey.consumeClick()) {
                 if (client.player != null && client.screen == null) {
-                    client.player.connection.sendCommand("me");
+                    client.player.connection.sendCommand("perfil");
                 }
             }
         });
@@ -156,6 +137,6 @@ public class MinerpMenusClient implements ClientModInitializer {
             });
         }
 
-        MinerpMenus.LOGGER.info("Minerp Menus (cliente) pronto.");
+        MinerpMenus.LOGGER.info("Lost Foundry (cliente) pronto.");
     }
 }
